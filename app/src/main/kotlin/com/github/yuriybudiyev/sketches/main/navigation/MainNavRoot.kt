@@ -754,7 +754,7 @@ private fun checkCurrentlyInRootOrNavigatingBackToRoot(
 }
 
 private fun <T> List<T>.fastDropLast(): List<T> {
-    val source = this
+    val source = this // Assume RandomAccess
     val sourceSize = source.size
     val resultSize = if (sourceSize > 1) sourceSize - 1 else return emptyList()
     val result = ArrayList<T>(resultSize)
