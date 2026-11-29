@@ -17,6 +17,7 @@ kotlin {
         add("-Xname-based-destructuring=complete")
         add("-Xcompanion-blocks-and-extensions")
         add("-opt-in=kotlin.contracts.ExperimentalContracts")
+        add("-opt-in=kotlinx.coroutines.ExperimentalCoroutinesApi")
     }
 }
 

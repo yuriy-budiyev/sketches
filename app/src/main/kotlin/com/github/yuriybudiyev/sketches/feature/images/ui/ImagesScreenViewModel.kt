@@ -25,7 +25,6 @@
 package com.github.yuriybudiyev.sketches.feature.images.ui
 
 import javax.inject.Inject
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
@@ -48,7 +47,6 @@ class ImagesScreenViewModel @Inject constructor(
     getMediaFiles: GetFilesExcludingHiddenBucketsUseCase,
 ): ViewModel() {
 
-    @OptIn(ExperimentalCoroutinesApi::class)
     val uiState: StateFlow<UiState> =
         getMediaFiles().transformLatest { files ->
             if (files.isEmpty()) {

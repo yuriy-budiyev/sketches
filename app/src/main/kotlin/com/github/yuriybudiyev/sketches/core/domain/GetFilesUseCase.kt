@@ -26,7 +26,6 @@ package com.github.yuriybudiyev.sketches.core.domain
 
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.mapLatest
@@ -43,7 +42,6 @@ class GetFilesUseCase @Inject constructor(
     private val defaultDispatcher: CoroutineDispatcher,
 ) {
 
-    @OptIn(ExperimentalCoroutinesApi::class)
     operator fun invoke(bucketId: Long? = null): Flow<List<MediaFile>> {
         var files = repository.getFiles()
         if (bucketId != null) {

@@ -27,7 +27,6 @@ package com.github.yuriybudiyev.sketches.feature.buckets.ui
 import javax.inject.Inject
 import kotlin.contracts.InvocationKind
 import kotlin.contracts.contract
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -58,7 +57,6 @@ class BucketsScreenViewModel @Inject constructor(
 
     private val action: MutableSharedFlow<Action> = MutableSharedFlow()
 
-    @OptIn(ExperimentalCoroutinesApi::class)
     val uiState: StateFlow<UiState> =
         getMediaBuckets().transformLatest { buckets ->
             if (buckets.isEmpty()) {

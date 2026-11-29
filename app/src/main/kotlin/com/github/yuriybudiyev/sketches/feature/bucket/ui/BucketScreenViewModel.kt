@@ -24,7 +24,6 @@
 
 package com.github.yuriybudiyev.sketches.feature.bucket.ui
 
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
@@ -63,7 +62,6 @@ class BucketScreenViewModel @AssistedInject constructor(
     val bucketId: Long = route.bucketId
     val bucketName: String = route.bucketName
 
-    @OptIn(ExperimentalCoroutinesApi::class)
     val uiState: StateFlow<UiState> =
         combineTransform(
             getMediaFiles(bucketId),

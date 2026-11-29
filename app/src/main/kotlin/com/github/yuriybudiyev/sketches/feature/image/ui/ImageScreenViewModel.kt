@@ -25,7 +25,6 @@
 package com.github.yuriybudiyev.sketches.feature.image.ui
 
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -181,7 +180,6 @@ class ImageScreenViewModel @AssistedInject constructor(
                 mode = Mode.Images
             }
         }
-        @OptIn(ExperimentalCoroutinesApi::class)
         uiState = when (mode) {
             Mode.Images -> {
                 if (currentBucketId != null) {
