@@ -30,7 +30,6 @@ import java.time.format.DateTimeFormatterBuilder
 import java.time.format.TextStyle
 import java.time.temporal.ChronoField
 import java.util.Locale
-import kotlin.contracts.ExperimentalContracts
 import kotlin.contracts.InvocationKind
 import kotlin.contracts.contract
 import kotlinx.parcelize.Parcelize
@@ -666,7 +665,6 @@ suspend fun LazyGridState.fastAnimateScrollToStart(
     )
 }
 
-@OptIn(ExperimentalContracts::class)
 inline fun calculateMediaIndexWithMonthGroups(
     files: Collection<MediaFile>,
     predicate: (index: Int, file: MediaFile) -> Boolean,

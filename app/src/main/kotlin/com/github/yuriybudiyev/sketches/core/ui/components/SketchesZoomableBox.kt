@@ -24,7 +24,6 @@
 
 package com.github.yuriybudiyev.sketches.core.ui.components
 
-import kotlin.contracts.ExperimentalContracts
 import kotlin.contracts.InvocationKind
 import kotlin.contracts.contract
 import kotlin.math.abs
@@ -403,7 +402,6 @@ private object ZoomStateImplSaver: Saver<ZoomStateImpl, ZoomStateImplConfig> {
 private inline val Size.area: Float
     get() = width * height
 
-@OptIn(ExperimentalContracts::class)
 private inline fun invalidateZoom(
     target: Offset,
     shift: Offset,

@@ -16,6 +16,7 @@ kotlin {
         add("-Xreturn-value-checker=full")
         add("-Xname-based-destructuring=complete")
         add("-Xcompanion-blocks-and-extensions")
+        add("-opt-in=kotlin.contracts.ExperimentalContracts")
     }
 }
 

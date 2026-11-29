@@ -24,7 +24,6 @@
 
 package com.github.yuriybudiyev.sketches.feature.images.ui
 
-import kotlin.contracts.ExperimentalContracts
 import kotlin.contracts.InvocationKind
 import kotlin.contracts.contract
 import kotlinx.coroutines.launch
@@ -372,7 +371,6 @@ fun ImagesScreen(
     }
 }
 
-@OptIn(ExperimentalContracts::class)
 private suspend inline fun LazyGridState.scrollToItem(
     files: Collection<MediaFile>,
     snapToClosestEdge: Boolean,

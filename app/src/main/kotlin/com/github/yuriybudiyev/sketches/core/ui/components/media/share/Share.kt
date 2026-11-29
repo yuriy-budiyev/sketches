@@ -25,7 +25,6 @@
 package com.github.yuriybudiyev.sketches.core.ui.components.media.share
 
 import java.util.EnumSet
-import kotlin.contracts.ExperimentalContracts
 import kotlin.contracts.InvocationKind
 import kotlin.contracts.contract
 import com.github.yuriybudiyev.sketches.core.data.model.MediaFile
@@ -34,7 +33,6 @@ import com.github.yuriybudiyev.sketches.core.platform.content.mimeType
 import com.github.yuriybudiyev.sketches.core.ui.components.media.batch.MediaDescriptor
 import com.github.yuriybudiyev.sketches.core.ui.components.media.batch.toMediaDescriptor
 
-@OptIn(ExperimentalContracts::class)
 inline fun Collection<MediaFile>.prepareForSharing(
     filterIds: Set<Long>,
     mediaSizeLimit: Int,

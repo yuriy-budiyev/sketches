@@ -24,7 +24,6 @@
 
 package com.github.yuriybudiyev.sketches.core.ui.components.media.player
 
-import kotlin.contracts.ExperimentalContracts
 import kotlin.contracts.InvocationKind
 import kotlin.contracts.contract
 import kotlinx.coroutines.CancellationException
@@ -656,7 +655,6 @@ private class SketchesMediaStateImplSaver(
         )
 }
 
-@kotlin.OptIn(ExperimentalContracts::class)
 private inline fun Player.withCheck(
     @Player.Command
     command: Int,
@@ -670,7 +668,6 @@ private inline fun Player.withCheck(
     }
 }
 
-@kotlin.OptIn(ExperimentalContracts::class)
 private inline fun <T> Player.withCheck(
     @Player.Command
     command: Int,

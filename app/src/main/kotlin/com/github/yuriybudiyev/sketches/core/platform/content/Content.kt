@@ -24,7 +24,6 @@
 
 package com.github.yuriybudiyev.sketches.core.platform.content
 
-import kotlin.contracts.ExperimentalContracts
 import kotlin.contracts.InvocationKind
 import kotlin.contracts.contract
 import android.content.Context
@@ -84,7 +83,6 @@ fun ActivityResultLauncher<IntentSenderRequest>.launchDeleteMediaRequestOrThrow(
     }
 }
 
-@OptIn(ExperimentalContracts::class)
 inline fun Cursor.getStringOrDefault(
     index: Int,
     default: () -> String,
@@ -96,7 +94,6 @@ inline fun Cursor.getStringOrDefault(
     return if (index == -1 || isNull(index)) default() else getString(index)
 }
 
-@OptIn(ExperimentalContracts::class)
 inline fun Cursor.getLongOrDefault(
     index: Int,
     default: () -> Long,
@@ -108,7 +105,6 @@ inline fun Cursor.getLongOrDefault(
     return if (index == -1 || isNull(index)) default() else getLong(index)
 }
 
-@OptIn(ExperimentalContracts::class)
 inline fun Cursor.getIntOrDefault(
     index: Int,
     default: () -> Int,
