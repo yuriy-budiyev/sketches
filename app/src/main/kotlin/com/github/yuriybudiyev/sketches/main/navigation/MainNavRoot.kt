@@ -689,6 +689,12 @@ private class NavRouteSceneStrategy: SceneStrategy<NavRoute> {
             previousEntries = entries.fastDropLast(),
         )
 
+    override fun equals(other: Any?): Boolean =
+        other === this || other is NavRouteSceneStrategy
+
+    override fun hashCode(): Int =
+        123456789
+
     override fun toString(): String =
         "NavRouteSceneStrategy"
 }
