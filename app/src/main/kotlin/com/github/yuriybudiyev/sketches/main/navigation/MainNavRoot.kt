@@ -753,9 +753,6 @@ private fun checkCurrentlyInRootOrNavigatingBackToRoot(
         navBackStackSize > 0 && navBackStack[navBackStackSize - 1] is RootNavRoute
 }
 
-/**
- * Receiver should be [RandomAccess].
- */
 private fun <T> List<T>.fastDropLast(): List<T> {
     val source = this
     val sourceSize = source.size
