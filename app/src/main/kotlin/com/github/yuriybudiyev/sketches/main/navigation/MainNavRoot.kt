@@ -766,7 +766,11 @@ private fun checkCurrentlyInRootOrNavigatingBackToRoot(
 private fun <T> List<T>.fastDropLast(): List<T> {
     val source = this // Assume RandomAccess
     val sourceSize = source.size
-    val resultSize = if (sourceSize > 1) sourceSize - 1 else return emptyList()
+    val resultSize = when (sourceSize) {
+        0, 1 -> return emptyList()
+        2 -> return listOf(source[0])
+        else -> sourceSize - 1
+    }
     val result = ArrayList<T>(resultSize)
     for (index in 0..<resultSize) {
         result.add(source[index])
