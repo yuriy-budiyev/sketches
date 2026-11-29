@@ -631,6 +631,12 @@ private class NavMenuHintPositionProvider: PopupPositionProvider {
         }
         return IntOffset(x, y)
     }
+
+    override fun equals(other: Any?): Boolean = other === this || other is NavMenuHintPositionProvider
+
+    override fun hashCode(): Int = 123456789
+
+    override fun toString(): String = "NavMenuHintPositionProvider"
 }
 
 private class ViewModelStoreViewModel: ViewModel() {
@@ -663,13 +669,11 @@ private class NavRouteScene(
 
     override val content: @Composable (() -> Unit) = { entry.Content() }
 
-    override fun equals(other: Any?): Boolean =
-        when {
-            other === this -> true
-            other is NavRouteScene ->
-                other.entry == this.entry && other.previousEntries == this.previousEntries
-            else -> false
-        }
+    override fun equals(other: Any?): Boolean = when {
+        other === this -> true
+        other is NavRouteScene -> other.entry == this.entry && other.previousEntries == this.previousEntries
+        else -> false
+    }
 
     override fun hashCode(): Int {
         var result = 17
@@ -678,8 +682,7 @@ private class NavRouteScene(
         return result
     }
 
-    override fun toString(): String =
-        "NavRouteScene(entry=$entry, previousEntries=$previousEntries)"
+    override fun toString(): String = "NavRouteScene(entry=$entry, previousEntries=$previousEntries)"
 }
 
 @Immutable
@@ -693,14 +696,11 @@ private class NavRouteSceneStrategy: SceneStrategy<NavRoute> {
             previousEntries = entries.fastDropLast(),
         )
 
-    override fun equals(other: Any?): Boolean =
-        other === this || other is NavRouteSceneStrategy
+    override fun equals(other: Any?): Boolean = other === this || other is NavRouteSceneStrategy
 
-    override fun hashCode(): Int =
-        123456789
+    override fun hashCode(): Int = 123456789
 
-    override fun toString(): String =
-        "NavRouteSceneStrategy"
+    override fun toString(): String = "NavRouteSceneStrategy"
 }
 
 @Composable

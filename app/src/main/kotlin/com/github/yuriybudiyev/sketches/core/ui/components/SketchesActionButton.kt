@@ -45,6 +45,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -242,6 +243,7 @@ enum class HintPosition {
     End,
 }
 
+@Immutable
 private class HintPositionProvider(
     private val position: HintPosition,
 ): PopupPositionProvider {
@@ -347,4 +349,14 @@ private class HintPositionProvider(
         val y = (anchorBounds.top + anchorBounds.bottom - popupContentSize.height) / 2
         return IntOffset(x, y)
     }
+
+    override fun equals(other: Any?): Boolean = when {
+        other === this -> true
+        other is HintPositionProvider -> other.position == this.position
+        else -> false
+    }
+
+    override fun hashCode(): Int = position.hashCode()
+
+    override fun toString(): String = "HintPositionProvider(position=$position)"
 }
