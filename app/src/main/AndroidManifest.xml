@@ -32,7 +32,7 @@
 
         <activity
             android:name=".main.MainActivity"
-            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
+            android:configChanges="orientation|screenSize|screenLayout"
             android:exported="true"
             android:resizeableActivity="true"
             android:theme="@style/Theme.Sketches.Splash">
