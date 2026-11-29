@@ -745,10 +745,13 @@ private object RootNavMenuControllerImplSaver: Saver<RootNavMenuControllerImpl, 
 private fun checkCurrentlyInRootOrNavigatingBackToRoot(
     navBackStack: SnapshotStateList<NavRoute>,
     navEventState: NavigationEventState<SceneInfo<NavRoute>>,
-): Boolean =
-    navBackStack.size > 1 && navBackStack[navBackStack.lastIndex - 1] is RootNavRoute &&
+): Boolean {
+    val navBackStack = navBackStack.toList()
+    val navBackStackSize = navBackStack.size
+    return navBackStackSize > 1 && navBackStack[navBackStackSize - 2] is RootNavRoute &&
         navEventState.transitionState is NavigationEventTransitionState.InProgress ||
-        navBackStack.size > 0 && navBackStack[navBackStack.lastIndex] is RootNavRoute
+        navBackStackSize > 0 && navBackStack[navBackStackSize - 1] is RootNavRoute
+}
 
 /**
  * Receiver should be [RandomAccess].
