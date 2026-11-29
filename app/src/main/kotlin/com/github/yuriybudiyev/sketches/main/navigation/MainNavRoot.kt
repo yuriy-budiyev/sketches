@@ -62,6 +62,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -606,6 +607,7 @@ private fun NavMenuItem(
     }
 }
 
+@Immutable
 private class NavMenuHintPositionProvider: PopupPositionProvider {
 
     override fun calculatePosition(
@@ -649,6 +651,7 @@ private class ViewModelStoreViewModel: ViewModel() {
     private val viewModelStores: MutableMap<Any, ViewModelStore> = LinkedHashMap()
 }
 
+@Immutable
 private class NavRouteScene(
     val entry: NavEntry<NavRoute>,
     override val previousEntries: List<NavEntry<NavRoute>>,
@@ -679,6 +682,7 @@ private class NavRouteScene(
         "NavRouteScene(entry=$entry, previousEntries=$previousEntries)"
 }
 
+@Immutable
 private class NavRouteSceneStrategy: SceneStrategy<NavRoute> {
 
     override fun SceneStrategyScope<NavRoute>.calculateScene(
