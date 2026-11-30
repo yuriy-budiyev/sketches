@@ -134,10 +134,10 @@ private fun MediaPreviewPlaceholderImpl(
                     prepareToDraw()
                 }
             }
-            painter = BitmapPainter(blurred.asImageBitmap())
+            painter = BitmapPainter(image = blurred.asImageBitmap(), filterQuality = FilterQuality.High)
             bitmap = blurred
         } else {
-            painter = image.asPainter(context)
+            painter = image.asPainter(context, FilterQuality.High)
             bitmap = null
         }
     }
