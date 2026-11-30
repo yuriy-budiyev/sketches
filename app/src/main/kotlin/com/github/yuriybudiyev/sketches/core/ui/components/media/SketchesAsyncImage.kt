@@ -34,11 +34,11 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.referentialEqualityPolicy
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.paint
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.FilterQuality
@@ -53,9 +53,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import coil3.BitmapImage
 import coil3.Image
-import coil3.compose.AsyncImagePainter
 import coil3.compose.asPainter
-import coil3.compose.rememberAsyncImagePainter
 import coil3.compose.rememberConstraintsSizeResolver
 import coil3.imageLoader
 import coil3.request.ErrorResult
@@ -92,17 +90,23 @@ fun SketchesThumbnailAsyncImage(
             .allowLocalDiskCache(true)
             .build()
     }
-    var painterState by remember {
-        mutableStateOf<AsyncImagePainter.State>(AsyncImagePainter.State.Empty)
+    var errorVisible by remember { mutableStateOf(false) }
+    var imagePainter by remember { mutableStateOf<Painter?>(null, referentialEqualityPolicy()) }
+    LaunchedEffect(context, request) {
+        errorVisible = false
+        imagePainter = null
+        val imageResult = context.imageLoader.execute(request)
+        when (imageResult) {
+            is SuccessResult -> {
+                errorVisible = false
+                imagePainter = imageResult.image.asPainter(context, FilterQuality.High)
+            }
+            is ErrorResult -> {
+                errorVisible = true
+                imagePainter = null
+            }
+        }
     }
-    val painter = rememberAsyncImagePainter(
-        model = request,
-        onState = { state ->
-            painterState = state
-        },
-        contentScale = ContentScale.Crop,
-        filterQuality = FilterQuality.High,
-    )
     val colorScheme = MaterialTheme.colorScheme
     Box(
         modifier = Modifier
@@ -110,35 +114,34 @@ fun SketchesThumbnailAsyncImage(
                 this.contentDescription = contentDescription
                 this.role = Role.Image
             }
-            .solidColorBackground(colorScheme.onBackground.withHighTransparency())
             .then(modifier)
             .then(sizeResolver),
+        contentAlignment = Alignment.Center,
     ) {
-        when (painterState) {
-            is AsyncImagePainter.State.Success -> {
-                Box(
-                    modifier = Modifier
-                        .matchParentSize()
-                        .clipToBounds()
-                        .paint(
-                            painter = painter,
-                            sizeToIntrinsics = false,
-                            contentScale = ContentScale.Crop,
-                            alignment = Alignment.Center,
-                        ),
-                )
-            }
-            is AsyncImagePainter.State.Error -> {
-                Icon(
-                    painter = painterResource(R.drawable.ic_image_error),
-                    contentDescription = contentDescription,
-                    modifier = Modifier.align(Alignment.Center),
-                    tint = colorScheme.onBackground,
-                )
-            }
-            else -> {
-                /* no-op */
-            }
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .solidColorBackground(colorScheme.onBackground.withHighTransparency()),
+        )
+        val imagePainter = imagePainter
+        if (imagePainter != null) {
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .paint(
+                        painter = imagePainter,
+                        sizeToIntrinsics = false,
+                        contentScale = ContentScale.Crop,
+                        alignment = Alignment.Center,
+                    ),
+            )
+        }
+        if (errorVisible) {
+            Icon(
+                painter = painterResource(R.drawable.ic_image_error),
+                contentDescription = contentDescription,
+                tint = colorScheme.onBackground,
+            )
         }
     }
 }
@@ -166,9 +169,9 @@ fun SketchesPreviewAsyncImage(
     var placeholderVisible by remember { mutableStateOf(true) }
     var errorVisible by remember { mutableStateOf(false) }
     val imageAlpha = remember { Animatable(0F).apply { updateBounds(0F, 1F) } }
-    var imagePainter by remember { mutableStateOf<Painter?>(null) }
-    var image by remember { mutableStateOf<Image?>(null) }
-    LaunchedEffect(request, context) {
+    var imagePainter by remember { mutableStateOf<Painter?>(null, referentialEqualityPolicy()) }
+    var image by remember { mutableStateOf<Image?>(null, referentialEqualityPolicy()) }
+    LaunchedEffect(context, request) {
         placeholderVisible = true
         errorVisible = false
         imageAlpha.snapTo(0F)
@@ -225,9 +228,9 @@ fun SketchesPreviewAsyncImage(
             zoomState = zoomState,
             onTap = onTap,
         ) {
-            val painter = imagePainter
-            if (painter != null) {
-                val size = painter.intrinsicSize
+            val imagePainter = imagePainter
+            if (imagePainter != null) {
+                val size = imagePainter.intrinsicSize
                 if (size != Size.Zero && size != Size.Unspecified) {
                     val ratio = size.width / size.height
                     Box(
@@ -238,7 +241,7 @@ fun SketchesPreviewAsyncImage(
                                 matchHeightConstraintsFirst = ratio < 1F,
                             )
                             .paint(
-                                painter = painter,
+                                painter = imagePainter,
                                 sizeToIntrinsics = false,
                                 contentScale = ContentScale.Fit,
                                 alignment = Alignment.Center,

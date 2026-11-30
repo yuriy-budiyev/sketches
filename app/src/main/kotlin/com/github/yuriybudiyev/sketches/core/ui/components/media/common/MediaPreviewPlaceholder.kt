@@ -37,6 +37,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.referentialEqualityPolicy
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -118,8 +119,8 @@ private fun MediaPreviewPlaceholderImpl(
     if (image == null) {
         return
     }
-    var painter by remember { mutableStateOf<Painter?>(null) }
-    var bitmap by remember { mutableStateOf<Bitmap?>(null) }
+    var painter by remember { mutableStateOf<Painter?>(null, referentialEqualityPolicy()) }
+    var bitmap by remember { mutableStateOf<Bitmap?>(null, referentialEqualityPolicy()) }
     LaunchedEffect(image, context) {
         painter = null
         bitmap = null
