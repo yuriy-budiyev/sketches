@@ -60,6 +60,7 @@ import coil3.request.ErrorResult
 import coil3.request.ImageRequest
 import coil3.request.SuccessResult
 import coil3.size.Scale
+import coil3.size.SizeResolver
 import com.github.yuriybudiyev.sketches.R
 import com.github.yuriybudiyev.sketches.core.imageloader.cache.allowLocalDiskCache
 import com.github.yuriybudiyev.sketches.core.ui.animation.defaultAnimationSpec
@@ -78,32 +79,26 @@ fun SketchesThumbnailAsyncImage(
 ) {
     val context = LocalContext.current
     val sizeResolver = rememberConstraintsSizeResolver()
-    val request = remember(
-        uri,
-        context,
-        sizeResolver,
-    ) {
-        ImageRequest.Builder(context)
+    var imagePainter by remember { mutableStateOf<Painter?>(null, referentialEqualityPolicy()) }
+    var errorVisible by remember { mutableStateOf(false) }
+    LaunchedEffect(uri, context, sizeResolver) {
+        imagePainter = null
+        errorVisible = false
+        val imageRequest = ImageRequest.Builder(context)
             .data(uri)
             .size(sizeResolver)
             .scale(Scale.FILL)
             .allowLocalDiskCache(true)
             .build()
-    }
-    var errorVisible by remember { mutableStateOf(false) }
-    var imagePainter by remember { mutableStateOf<Painter?>(null, referentialEqualityPolicy()) }
-    LaunchedEffect(context, request) {
-        errorVisible = false
-        imagePainter = null
-        val imageResult = context.imageLoader.execute(request)
+        val imageResult = context.imageLoader.execute(imageRequest)
         when (imageResult) {
             is SuccessResult -> {
                 errorVisible = false
                 imagePainter = imageResult.image.asPainter(context, FilterQuality.High)
             }
             is ErrorResult -> {
-                errorVisible = true
                 imagePainter = null
+                errorVisible = true
             }
         }
     }
@@ -155,29 +150,24 @@ fun SketchesPreviewAsyncImage(
     onTap: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
-    val request = remember(
-        uri,
-        context,
-    ) {
-        ImageRequest
-            .Builder(context)
-            .data(uri)
-            .size(coil3.size.Size.ORIGINAL)
-            .allowLocalDiskCache(false)
-            .build()
-    }
-    var placeholderVisible by remember { mutableStateOf(true) }
-    var errorVisible by remember { mutableStateOf(false) }
     val imageAlpha = remember { Animatable(0F).apply { updateBounds(0F, 1F) } }
     var imagePainter by remember { mutableStateOf<Painter?>(null, referentialEqualityPolicy()) }
     var image by remember { mutableStateOf<Image?>(null, referentialEqualityPolicy()) }
-    LaunchedEffect(context, request) {
-        placeholderVisible = true
-        errorVisible = false
+    var placeholderVisible by remember { mutableStateOf(true) }
+    var errorVisible by remember { mutableStateOf(false) }
+    LaunchedEffect(uri, context) {
         imageAlpha.snapTo(0F)
         imagePainter = null
         image = null
-        val imageResult = context.imageLoader.execute(request)
+        placeholderVisible = true
+        errorVisible = false
+        val imageRequest = ImageRequest.Builder(context)
+            .data(uri)
+            .size(SizeResolver.ORIGINAL)
+            .scale(Scale.FIT)
+            .allowLocalDiskCache(false)
+            .build()
+        val imageResult = context.imageLoader.execute(imageRequest)
         when (imageResult) {
             is SuccessResult -> {
                 errorVisible = false
@@ -188,11 +178,11 @@ fun SketchesPreviewAsyncImage(
                 placeholderVisible = false
             }
             is ErrorResult -> {
-                errorVisible = true
-                placeholderVisible = false
                 imageAlpha.snapTo(0F)
                 imagePainter = null
                 image = null
+                errorVisible = true
+                placeholderVisible = false
             }
         }
     }
@@ -219,17 +209,17 @@ fun SketchesPreviewAsyncImage(
         if (placeholderVisible) {
             MediaPreviewPlaceholder(uri)
         }
-        SketchesZoomableBox(
-            modifier = Modifier
-                .graphicsLayer {
-                    alpha = imageAlpha.value
-                }
-                .matchParentSize(),
-            zoomState = zoomState,
-            onTap = onTap,
-        ) {
-            val imagePainter = imagePainter
-            if (imagePainter != null) {
+        val imagePainter = imagePainter
+        if (imagePainter != null) {
+            SketchesZoomableBox(
+                modifier = Modifier
+                    .graphicsLayer {
+                        alpha = imageAlpha.value
+                    }
+                    .matchParentSize(),
+                zoomState = zoomState,
+                onTap = onTap,
+            ) {
                 val size = imagePainter.intrinsicSize
                 if (size != Size.Zero && size != Size.Unspecified) {
                     val ratio = size.width / size.height
