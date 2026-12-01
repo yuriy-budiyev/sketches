@@ -36,8 +36,8 @@ android {
         applicationId = "com.github.yuriybudiyev.sketches.app"
         minSdk = 26
         targetSdk = 37
-        versionCode = 174
-        versionName = "1.6.41"
+        versionCode = 175
+        versionName = "1.6.42"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
