@@ -29,9 +29,11 @@ import java.time.format.FormatStyle
 import kotlin.math.ceil
 import kotlinx.coroutines.launch
 import kotlinx.parcelize.Parcelize
+import android.content.ClipData
 import android.os.Build
 import android.os.Parcelable
 import android.text.format.Formatter.formatFileSize
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -95,6 +97,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.dropShadow
@@ -103,10 +106,12 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.shadow.Shadow
+import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalLocale
+import androidx.compose.ui.platform.toClipEntry
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
@@ -639,9 +644,9 @@ private fun MediaInfoBottomSheet(
                 .verticalScroll(scrollState)
                 .fillMaxWidth()
                 .padding(
-                    start = 24.dp,
+                    start = 20.dp,
                     top = 24.dp,
-                    end = 24.dp,
+                    end = 20.dp,
                     bottom = 8.dp,
                 ),
         ) {
@@ -649,7 +654,14 @@ private fun MediaInfoBottomSheet(
                 text = stringResource(R.string.media_info_title),
                 fontSize = 22.sp,
                 lineHeight = 28.sp,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(
+                        start = 4.dp,
+                        top = 0.dp,
+                        end = 4.dp,
+                        bottom = 2.dp,
+                    ),
             )
             MediaInfoBottomSheetField(
                 name = stringResource(R.string.media_info_field_name),
@@ -719,18 +731,38 @@ private fun MediaInfoBottomSheetField(
     name: String,
     value: String,
 ) {
-    Text(
-        text = name,
-        fontSize = 16.sp,
+    val context = LocalContext.current
+    val clipboard = LocalClipboard.current
+    val coroutineScope = rememberCoroutineScope()
+    Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(top = 8.dp),
-    )
-    Text(
-        text = value,
-        fontSize = 16.sp,
-        modifier = Modifier.fillMaxWidth(),
-    )
+            .padding(top = 4.dp)
+            .clip(MaterialTheme.shapes.extraSmall)
+            .clickable {
+                coroutineScope.launch {
+                    clipboard.setClipEntry(ClipData.newPlainText(name, value).toClipEntry())
+                    Toast.makeText(context, R.string.copied_to_clipboard, Toast.LENGTH_SHORT).show()
+                }
+            }
+            .padding(
+                start = 4.dp,
+                top = 2.dp,
+                end = 4.dp,
+                bottom = 2.dp,
+            ),
+    ) {
+        Text(
+            text = name,
+            fontSize = 16.sp,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Text(
+            text = value,
+            fontSize = 16.sp,
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
 }
 
 @Composable

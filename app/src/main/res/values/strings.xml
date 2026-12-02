@@ -62,4 +62,5 @@
     <string name="media_info_field_mime_type">Media type</string>
     <string name="media_info_field_duration">Duration</string>
     <string name="back">Back</string>
+    <string name="copied_to_clipboard">Copied to clipboard</string>
 </resources>
