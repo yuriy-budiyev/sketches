@@ -742,7 +742,9 @@ private fun MediaInfoBottomSheetField(
             .clickable {
                 coroutineScope.launch {
                     clipboard.setClipEntry(ClipData.newPlainText(name, value).toClipEntry())
-                    Toast.makeText(context, R.string.copied_to_clipboard, Toast.LENGTH_SHORT).show()
+                    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+                        Toast.makeText(context, R.string.copied_to_clipboard, Toast.LENGTH_SHORT).show()
+                    }
                 }
             }
             .padding(
