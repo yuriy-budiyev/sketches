@@ -45,12 +45,10 @@ const val DefaultSpringDampingRatio: Float = 1F
 
 @Stable
 @Suppress("UNCHECKED_CAST")
-fun <T> defaultAnimationSpec(): SpringSpec<T> =
-    DefaultAnimationSpec as SpringSpec<T>
+fun <T> defaultAnimationSpec(): SpringSpec<T> = DefaultAnimationSpec as SpringSpec<T>
 
 @Stable
-fun defaultMotionScheme(): MotionScheme =
-    DefaultMotionScheme
+fun defaultMotionScheme(): MotionScheme = DefaultMotionScheme
 
 context(scope: LazyItemScope)
 fun Modifier.defaultAnimateItem(): Modifier =
@@ -103,7 +101,7 @@ private val DefaultAnimationSpec: SpringSpec<Any> =
     )
 
 @Suppress("UNCHECKED_CAST")
-private data object DefaultMotionScheme: MotionScheme {
+private object DefaultMotionScheme: MotionScheme {
 
     override fun <T> defaultSpatialSpec(): FiniteAnimationSpec<T> =
         DefaultAnimationSpec as FiniteAnimationSpec<T>

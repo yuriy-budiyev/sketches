@@ -100,7 +100,7 @@ fun SketchesLazyGrid(
         ),
         horizontalArrangement = Arrangement.spacedBy(space = dimens.lazyGridItemSpacing),
         verticalArrangement = Arrangement.spacedBy(space = dimens.lazyGridItemSpacing),
-        cacheWindow = DefaultLazyLayoutCacheWindow,
+        cacheWindow = DefaultLazyLayoutCacheWindow(),
         content = content,
     )
 }

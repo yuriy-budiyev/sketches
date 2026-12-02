@@ -64,12 +64,17 @@ fun IntOffset.mainAxis(orientation: Orientation): Int =
     }
 
 @Immutable
-object DefaultLazyLayoutCacheWindow: LazyLayoutCacheWindow {
+class DefaultLazyLayoutCacheWindow: LazyLayoutCacheWindow {
 
-    // Causes ArrayIndexOutOfBoundsException on screen orientation change when set to true
-    override val isNonScrollCachingEnabled: Boolean = false
+    override val isNonScrollCachingEnabled: Boolean = true
 
     override fun Density.calculateAheadWindow(viewport: Int): Int = viewport / 8
 
     override fun Density.calculateBehindWindow(viewport: Int): Int = viewport / 8
+
+    override fun equals(other: Any?): Boolean = other === this || other is DefaultLazyLayoutCacheWindow
+
+    override fun hashCode(): Int = 123456789
+
+    override fun toString(): String = "DefaultLazyLayoutCacheWindow"
 }
