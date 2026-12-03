@@ -31,10 +31,9 @@ import java.util.concurrent.ScheduledThreadPoolExecutor
 import java.util.concurrent.ThreadFactory
 import java.util.concurrent.atomic.AtomicInteger
 import android.os.Process
-import com.github.yuriybudiyev.sketches.core.math.ceilEven
 
-class ImageLoaderExecutor: ScheduledThreadPoolExecutor(
-    ceilEven((Runtime.getRuntime().availableProcessors().toDouble() * 2.5).toInt()).coerceAtMost(32),
+class ImageLoaderExecutor(poolSize: Int): ScheduledThreadPoolExecutor(
+    poolSize,
     ImageLoaderThreadFactory(),
     AbortPolicy(),
 ) {

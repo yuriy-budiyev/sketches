@@ -26,6 +26,7 @@ package com.github.yuriybudiyev.sketches.core.imageloader.di
 
 import javax.inject.Singleton
 import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.sync.Semaphore
 import android.content.Context
 import android.graphics.Bitmap
 import android.os.Build
@@ -35,6 +36,8 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import coil3.ImageLoader
+import coil3.decode.BitmapFactoryDecoder
+import coil3.decode.StaticImageDecoder
 import coil3.disk.DiskCache
 import coil3.gif.AnimatedImageDecoder
 import coil3.gif.GifDecoder
@@ -49,6 +52,7 @@ import coil3.svg.SvgDecoder
 import coil3.video.VideoFrameDecoder
 import com.github.yuriybudiyev.sketches.core.imageloader.cache.LocalCacheInterceptor
 import com.github.yuriybudiyev.sketches.core.imageloader.cache.imageMemoryCache
+import com.github.yuriybudiyev.sketches.core.imageloader.decoder.FallbackDecoderInterceptor
 import com.github.yuriybudiyev.sketches.core.imageloader.executor.ImageLoaderExecutor
 import com.github.yuriybudiyev.sketches.core.platform.memory.getMaxBitmapSize
 import okio.Path.Companion.toPath
@@ -63,7 +67,8 @@ object ImageLoaderModule {
         @ApplicationContext
         context: Context,
     ): ImageLoader {
-        val imageLoaderDispatcher = ImageLoaderExecutor().asCoroutineDispatcher()
+        val availableProcessors = Runtime.getRuntime().availableProcessors()
+        val imageLoaderDispatcher = ImageLoaderExecutor(availableProcessors * 2).asCoroutineDispatcher()
         return ImageLoader.Builder(context)
             .coroutineContext(imageLoaderDispatcher)
             .serviceLoaderEnabled(false)
@@ -75,8 +80,22 @@ object ImageLoaderModule {
             .bitmapConfig(Bitmap.Config.HARDWARE)
             .allowHardware(true)
             .allowRgb565(false)
-            .imageDecoderEnabled(Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q)
+            .imageDecoderEnabled(false)
             .components {
+                add(SvgDecoder.Factory(renderToBitmap = true))
+                add(VideoFrameDecoder.Factory())
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    add(AnimatedImageDecoder.Factory())
+                } else {
+                    add(GifDecoder.Factory())
+                }
+                val bitmapDecoderSemaphore = Semaphore(availableProcessors)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    add(StaticImageDecoder.Factory(bitmapDecoderSemaphore))
+                }
+                val bitmapFactoryDecoderFactory = BitmapFactoryDecoder.Factory(bitmapDecoderSemaphore)
+                add(bitmapFactoryDecoderFactory)
+                add(FallbackDecoderInterceptor(bitmapFactoryDecoderFactory))
                 add(
                     LocalCacheInterceptor(
                         memoryCache = context.imageMemoryCache,
@@ -87,13 +106,6 @@ object ImageLoaderModule {
                             .build(),
                     ),
                 )
-                add(SvgDecoder.Factory(renderToBitmap = true))
-                add(VideoFrameDecoder.Factory())
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                    add(AnimatedImageDecoder.Factory())
-                } else {
-                    add(GifDecoder.Factory())
-                }
             }
             .build()
     }
