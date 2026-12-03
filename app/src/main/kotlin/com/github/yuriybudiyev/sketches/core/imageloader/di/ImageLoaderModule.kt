@@ -27,6 +27,7 @@ package com.github.yuriybudiyev.sketches.core.imageloader.di
 import javax.inject.Singleton
 import kotlinx.coroutines.asCoroutineDispatcher
 import android.content.Context
+import android.graphics.Bitmap
 import android.os.Build
 import dagger.Module
 import dagger.Provides
@@ -37,9 +38,11 @@ import coil3.ImageLoader
 import coil3.disk.DiskCache
 import coil3.gif.AnimatedImageDecoder
 import coil3.gif.GifDecoder
+import coil3.imageDecoderEnabled
 import coil3.request.CachePolicy
 import coil3.request.allowHardware
 import coil3.request.allowRgb565
+import coil3.request.bitmapConfig
 import coil3.request.maxBitmapSize
 import coil3.serviceLoaderEnabled
 import coil3.svg.SvgDecoder
@@ -62,15 +65,17 @@ object ImageLoaderModule {
     ): ImageLoader {
         val imageLoaderDispatcher = ImageLoaderExecutor().asCoroutineDispatcher()
         return ImageLoader.Builder(context)
+            .coroutineContext(imageLoaderDispatcher)
             .serviceLoaderEnabled(false)
-            .maxBitmapSize(context.getMaxBitmapSize())
-            .allowHardware(true)
-            .allowRgb565(false)
             .memoryCache(null)
             .diskCache(null)
             .memoryCachePolicy(CachePolicy.DISABLED)
             .diskCachePolicy(CachePolicy.DISABLED)
-            .coroutineContext(imageLoaderDispatcher)
+            .maxBitmapSize(context.getMaxBitmapSize())
+            .bitmapConfig(Bitmap.Config.HARDWARE)
+            .allowHardware(true)
+            .allowRgb565(false)
+            .imageDecoderEnabled(Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q)
             .components {
                 add(
                     LocalCacheInterceptor(
@@ -82,13 +87,13 @@ object ImageLoaderModule {
                             .build(),
                     ),
                 )
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                add(SvgDecoder.Factory(renderToBitmap = true))
+                add(VideoFrameDecoder.Factory())
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                     add(AnimatedImageDecoder.Factory())
                 } else {
                     add(GifDecoder.Factory())
                 }
-                add(SvgDecoder.Factory(renderToBitmap = true))
-                add(VideoFrameDecoder.Factory())
             }
             .build()
     }
