@@ -38,7 +38,7 @@ import com.github.yuriybudiyev.sketches.core.data.model.MediaType
 
 const val MediaStoreBatchSize: Int = 500
 
-fun MediaType.contentUri(): Uri =
+fun MediaType.getContentUri(): Uri =
     when (this) {
         MediaType.Image ->
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -54,7 +54,7 @@ fun MediaType.contentUri(): Uri =
             }
     }
 
-fun MediaType.mimeType(): String =
+fun MediaType.getMimeType(): String =
     when (this) {
         MediaType.Image -> "image/*"
         MediaType.Video -> "video/*"

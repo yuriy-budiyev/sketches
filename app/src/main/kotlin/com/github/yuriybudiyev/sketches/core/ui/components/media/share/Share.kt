@@ -29,7 +29,7 @@ import kotlin.contracts.InvocationKind
 import kotlin.contracts.contract
 import com.github.yuriybudiyev.sketches.core.data.model.MediaFile
 import com.github.yuriybudiyev.sketches.core.data.model.MediaType
-import com.github.yuriybudiyev.sketches.core.platform.content.mimeType
+import com.github.yuriybudiyev.sketches.core.platform.content.getMimeType
 import com.github.yuriybudiyev.sketches.core.ui.components.media.batch.MediaDescriptor
 import com.github.yuriybudiyev.sketches.core.ui.components.media.batch.toMediaDescriptor
 
@@ -58,7 +58,7 @@ inline fun Collection<MediaFile>.prepareForSharing(
         }
     }
     val mimeType = if (mediaTypes.size == 1) {
-        mediaTypes.first().mimeType()
+        mediaTypes.first().getMimeType()
     } else {
         "*/*"
     }

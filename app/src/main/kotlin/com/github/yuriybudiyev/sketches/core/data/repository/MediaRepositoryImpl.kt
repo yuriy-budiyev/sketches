@@ -72,11 +72,11 @@ import com.github.yuriybudiyev.sketches.core.data.model.MediaBucket
 import com.github.yuriybudiyev.sketches.core.data.model.MediaFile
 import com.github.yuriybudiyev.sketches.core.data.model.MediaType
 import com.github.yuriybudiyev.sketches.core.platform.content.MediaStoreBatchSize
-import com.github.yuriybudiyev.sketches.core.platform.content.contentUri
+import com.github.yuriybudiyev.sketches.core.platform.content.getContentUri
 import com.github.yuriybudiyev.sketches.core.platform.content.getIntOrDefault
 import com.github.yuriybudiyev.sketches.core.platform.content.getLongOrDefault
+import com.github.yuriybudiyev.sketches.core.platform.content.getMimeType
 import com.github.yuriybudiyev.sketches.core.platform.content.getStringOrDefault
-import com.github.yuriybudiyev.sketches.core.platform.content.mimeType
 import com.github.yuriybudiyev.sketches.core.platform.permissions.media.MediaAccess
 import com.github.yuriybudiyev.sketches.core.platform.permissions.media.checkMediaAccess
 
@@ -210,7 +210,7 @@ class MediaRepositoryImpl @Inject constructor(
     }
 
     private fun queryMedia(mediaType: MediaType): List<MediaEntity> {
-        val contentUri = mediaType.contentUri()
+        val contentUri = mediaType.getContentUri()
         val projection = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             arrayOf(
                 MediaStore.MediaColumns._ID,
@@ -348,7 +348,7 @@ class MediaRepositoryImpl @Inject constructor(
                                 Duration.ofMillis(cursor.getLong(durationColumn))
                             },
                         mediaType = mediaType,
-                        mimeType = cursor.getStringOrDefault(mimeTypeColumn) { mediaType.mimeType() },
+                        mimeType = cursor.getStringOrDefault(mimeTypeColumn) { mediaType.getMimeType() },
                         width = width,
                         height = height,
                         size = cursor.getLongOrDefault(sizeColumn) { 0L },
@@ -586,12 +586,12 @@ class MediaRepositoryImpl @Inject constructor(
         val mediaObserver = MediaObserver()
         with(appContext.contentResolver) {
             registerContentObserver(
-                MediaType.Image.contentUri(),
+                MediaType.Image.getContentUri(),
                 true,
                 mediaObserver,
             )
             registerContentObserver(
-                MediaType.Video.contentUri(),
+                MediaType.Video.getContentUri(),
                 true,
                 mediaObserver,
             )

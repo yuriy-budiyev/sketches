@@ -45,7 +45,7 @@ import com.github.yuriybudiyev.sketches.core.collections.newLinkedHashSet
 import com.github.yuriybudiyev.sketches.core.data.model.MediaFile
 import com.github.yuriybudiyev.sketches.core.data.model.MediaType
 import com.github.yuriybudiyev.sketches.core.platform.content.MediaStoreBatchSize
-import com.github.yuriybudiyev.sketches.core.platform.content.contentUri
+import com.github.yuriybudiyev.sketches.core.platform.content.getContentUri
 
 @Composable
 fun rememberMediaBatchState(): MediaBatchState =
@@ -132,7 +132,7 @@ fun Collection<MediaFile>.toMediaDescriptorList(filterIds: Set<Long>): List<Medi
 }
 
 fun MediaDescriptor.toUri(): Uri =
-    ContentUris.withAppendedId(MediaType.entries[type].contentUri(), id)
+    ContentUris.withAppendedId(MediaType.entries[type].getContentUri(), id)
 
 fun Collection<MediaDescriptor>.toUriList(): List<Uri> =
     mapTo(ArrayList(size)) { descriptor -> descriptor.toUri() }
