@@ -35,13 +35,17 @@ import androidx.core.graphics.Insets
 @Stable
 class MutableAndroidWindowInsets: WindowInsets {
 
-    override fun getLeft(density: Density, layoutDirection: LayoutDirection): Int = left.intValue
+    override fun getLeft(density: Density, layoutDirection: LayoutDirection): Int =
+        left.intValue
 
-    override fun getTop(density: Density): Int = top.intValue
+    override fun getTop(density: Density): Int =
+        top.intValue
 
-    override fun getRight(density: Density, layoutDirection: LayoutDirection): Int = right.intValue
+    override fun getRight(density: Density, layoutDirection: LayoutDirection): Int =
+        right.intValue
 
-    override fun getBottom(density: Density): Int = bottom.intValue
+    override fun getBottom(density: Density): Int =
+        bottom.intValue
 
     fun update(insets: Insets) {
         left.intValue = insets.left
