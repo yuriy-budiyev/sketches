@@ -29,7 +29,7 @@ import coil3.intercept.Interceptor
 import coil3.request.ImageResult
 import coil3.request.SuccessResult
 
-class FallbackDecoderInterceptor(val factory: Decoder.Factory): Interceptor {
+class FallbackDecoderInterceptor(private val factory: Decoder.Factory): Interceptor {
 
     override suspend fun intercept(chain: Interceptor.Chain): ImageResult {
         val result = chain.proceed()

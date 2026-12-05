@@ -66,15 +66,21 @@ fun IntOffset.mainAxis(orientation: Orientation): Int =
 @Immutable
 class DefaultLazyLayoutCacheWindow: LazyLayoutCacheWindow {
 
-    override val isNonScrollCachingEnabled: Boolean = true
+    override val isNonScrollCachingEnabled: Boolean
+        get() = true
 
-    override fun Density.calculateAheadWindow(viewport: Int): Int = viewport / 8
+    override fun Density.calculateAheadWindow(viewport: Int): Int =
+        viewport / 8
 
-    override fun Density.calculateBehindWindow(viewport: Int): Int = viewport / 8
+    override fun Density.calculateBehindWindow(viewport: Int): Int =
+        viewport / 8
 
-    override fun equals(other: Any?): Boolean = other === this || other is DefaultLazyLayoutCacheWindow
+    override fun equals(other: Any?): Boolean =
+        other === this || other is DefaultLazyLayoutCacheWindow
 
-    override fun hashCode(): Int = 123456789
+    override fun hashCode(): Int =
+        123456789
 
-    override fun toString(): String = "DefaultLazyLayoutCacheWindow"
+    override fun toString(): String =
+        "DefaultLazyLayoutCacheWindow"
 }
