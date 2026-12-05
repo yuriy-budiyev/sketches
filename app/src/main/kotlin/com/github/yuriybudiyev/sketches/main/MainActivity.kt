@@ -368,16 +368,9 @@ class MainActivity: ComponentActivity() {
                 .putExtra(Intent.EXTRA_STREAM, uri)
                 .setType(mimeType)
             if (listenerAction != null) {
-                startChooserActivityWithCallback(
-                    targetIntent = shareIntent,
-                    chooserTitle = chooserTitle,
-                    callbackAction = listenerAction,
-                )
+                startChooserActivityWithCallback(shareIntent, chooserTitle, listenerAction)
             } else {
-                startChooserActivity(
-                    targetIntent = shareIntent,
-                    chooserTitle = chooserTitle,
-                )
+                startChooserActivity(shareIntent, chooserTitle)
             }
         }
 
