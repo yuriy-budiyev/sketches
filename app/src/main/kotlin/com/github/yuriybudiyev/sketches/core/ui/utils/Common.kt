@@ -79,7 +79,7 @@ class DefaultLazyLayoutCacheWindow: LazyLayoutCacheWindow {
         other === this || other is DefaultLazyLayoutCacheWindow
 
     override fun hashCode(): Int =
-        123456789
+        1
 
     override fun toString(): String =
         "DefaultLazyLayoutCacheWindow"

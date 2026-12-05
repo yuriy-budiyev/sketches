@@ -210,14 +210,16 @@ class ImageMemoryCache private constructor(maxSize: Int) {
         imageCache[uri] = image
     }
 
-    operator fun get(uri: String): Entry? = imageCache[uri]
+    operator fun get(uri: String): Entry? =
+        imageCache[uri]
 
     private val imageCache: LruCache<String, Entry> = CacheImpl(maxSize)
     private val memoryCallbacks: ComponentCallbacks2 = CallbacksImpl()
 
     private class CacheImpl(maxSize: Int): LruCache<String, Entry>(maxSize) {
 
-        override fun sizeOf(key: String, value: Entry): Int = value.image.size.toIntClamped()
+        override fun sizeOf(key: String, value: Entry): Int =
+            value.image.size.toIntClamped()
     }
 
     private inner class CallbacksImpl: ComponentCallbacks2 {

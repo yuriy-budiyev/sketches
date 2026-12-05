@@ -350,13 +350,16 @@ private class HintPositionProvider(
         return IntOffset(x, y)
     }
 
-    override fun equals(other: Any?): Boolean = when {
-        other === this -> true
-        other is HintPositionProvider -> other.position == this.position
-        else -> false
-    }
+    override fun equals(other: Any?): Boolean =
+        when {
+            other === this -> true
+            other is HintPositionProvider -> other.position == this.position
+            else -> false
+        }
 
-    override fun hashCode(): Int = position.hashCode()
+    override fun hashCode(): Int =
+        position.hashCode()
 
-    override fun toString(): String = "HintPositionProvider(position=$position)"
+    override fun toString(): String =
+        "HintPositionProvider(position=$position)"
 }
