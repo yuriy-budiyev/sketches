@@ -238,10 +238,7 @@ class MainActivity: ComponentActivity() {
         super.onDestroy()
     }
 
-    override fun onMultiWindowModeChanged(
-        isInMultiWindowMode: Boolean,
-        newConfig: Configuration,
-    ) {
+    override fun onMultiWindowModeChanged(isInMultiWindowMode: Boolean, newConfig: Configuration) {
         super.onMultiWindowModeChanged(isInMultiWindowMode, newConfig)
         systemBarsController.isInMultiWindowMode = isInMultiWindowMode
     }
@@ -279,16 +276,10 @@ class MainActivity: ComponentActivity() {
 
     class ChooserCallbackReceiver: BroadcastReceiver() {
 
-        override fun onReceive(
-            context: Context,
-            intent: Intent,
-        ) {
+        override fun onReceive(context: Context, intent: Intent) {
             context.sendBroadcast(
                 Intent(ChooserCallbackResendAction)
-                    .putExtra(
-                        ChooserCallbackActionExtra,
-                        intent.action,
-                    )
+                    .putExtra(ChooserCallbackActionExtra, intent.action)
                     .setPackage(context.packageName),
             )
         }
@@ -296,10 +287,7 @@ class MainActivity: ComponentActivity() {
 
     private inner class DynamicChooserCallbackReceiver: BroadcastReceiver() {
 
-        override fun onReceive(
-            context: Context,
-            intent: Intent,
-        ) {
+        override fun onReceive(context: Context, intent: Intent) {
             lifecycleScope.launch {
                 onSharedListeners[intent.getStringExtra(ChooserCallbackActionExtra)]?.invoke()
             }
@@ -403,28 +391,14 @@ class MainActivity: ComponentActivity() {
                 .putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris)
                 .setType(mimeType)
             if (listenerAction != null) {
-                startChooserActivityWithCallback(
-                    targetIntent = shareIntent,
-                    chooserTitle = chooserTitle,
-                    callbackAction = listenerAction,
-                )
+                startChooserActivityWithCallback(shareIntent, chooserTitle, listenerAction)
             } else {
-                startChooserActivity(
-                    targetIntent = shareIntent,
-                    chooserTitle = chooserTitle,
-                )
+                startChooserActivity(shareIntent, chooserTitle)
             }
         }
 
-        private fun startChooserActivity(
-            targetIntent: Intent,
-            chooserTitle: CharSequence,
-        ) {
-            val chooserIntent = Intent.createChooser(
-                targetIntent,
-                chooserTitle,
-            )
-            startActivity(chooserIntent)
+        private fun startChooserActivity(targetIntent: Intent, chooserTitle: CharSequence) {
+            startActivity(Intent.createChooser(targetIntent, chooserTitle))
         }
 
         private fun startChooserActivityWithCallback(
@@ -443,18 +417,10 @@ class MainActivity: ComponentActivity() {
                 },
                 PendingIntent.FLAG_CANCEL_CURRENT or PendingIntent.FLAG_IMMUTABLE,
             )
-            val chooserIntent = Intent.createChooser(
-                targetIntent,
-                chooserTitle,
-                callbackIntent.intentSender,
-            )
-            startActivity(chooserIntent)
+            startActivity(Intent.createChooser(targetIntent, chooserTitle, callbackIntent.intentSender))
         }
 
-        override fun registerOnSharedListener(
-            listenerAction: String,
-            onShared: () -> Unit,
-        ) {
+        override fun registerOnSharedListener(listenerAction: String, onShared: () -> Unit) {
             onSharedListeners[listenerAction] = onShared
         }
 
