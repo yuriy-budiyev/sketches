@@ -13,7 +13,7 @@ Based on **compose**, **coroutines/flow**, **navigation3**, **room3**, **media3*
 * Video playback support.
 * Zoom for images and videos.
 * Bookmarks - favorite media on separate screen.
-* Album visibility setting - ability to hide albums from images screen.
+* Per album visibility setting - ability to hide albums from images screen.
 
 ### Screenshots
 
