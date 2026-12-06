@@ -2,9 +2,18 @@
 
 # Sketches
 
-**Android** gallery app with video and zoom support.
+**Android** gallery app.
 
 Based on **compose**, **coroutines/flow**, **navigation3**, **room3**, **media3** and **coil3**.
+
+### Features
+
+* SVG support.
+* Animation support.
+* Video playback support.
+* Zoom for images and videos.
+* Bookmarks - favorite media on separate screen.
+* Album visibility setting - ability to hide albums from images screen.
 
 ### Screenshots
 
