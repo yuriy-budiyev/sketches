@@ -105,7 +105,7 @@ class MediaRepositoryImpl @Inject constructor(
         bucketsFlow
 
     override fun updateMediaAccess() {
-        defaultCoroutineScope.launch {
+        repositoryScope.launch {
             updateMediaAccessMutex.withLock {
                 val current = currentMediaAccess
                 val updated = appContext.checkMediaAccess()
@@ -173,18 +173,18 @@ class MediaRepositoryImpl @Inject constructor(
         delayMillis: Long = 0L,
         nonCancellable: Boolean = false,
     ) {
-        defaultCoroutineScope.launch {
+        repositoryScope.launch {
             scheduleAllFilesUpdateMutex.withLock {
                 updateAllFilesJob?.cancel()
                 if (nonCancellable) {
-                    updateAllFilesJob = defaultCoroutineScope.launch {
+                    updateAllFilesJob = repositoryScope.launch {
                         withContext(NonCancellable) {
                             delay(timeMillis = delayMillis)
                             updateMediaImpl()
                         }
                     }
                 } else {
-                    updateAllFilesJob = defaultCoroutineScope.launch {
+                    updateAllFilesJob = repositoryScope.launch {
                         delay(timeMillis = delayMillis)
                         updateMediaImpl()
                     }
@@ -361,7 +361,7 @@ class MediaRepositoryImpl @Inject constructor(
     }
 
     private fun startMediaFilesFlow() {
-        defaultCoroutineScope.launch {
+        repositoryScope.launch {
             combineTransform(
                 entitiesFlow,
                 bookmarksByMediaIdsFlow,
@@ -393,7 +393,7 @@ class MediaRepositoryImpl @Inject constructor(
     }
 
     private fun startMediaFilesExcludingHiddenBucketsFlow() {
-        defaultCoroutineScope.launch {
+        repositoryScope.launch {
             combineTransform(
                 mediaFilesFlow,
                 hiddenBucketsFlow,
@@ -416,7 +416,7 @@ class MediaRepositoryImpl @Inject constructor(
     }
 
     private fun startBucketsFlow() {
-        defaultCoroutineScope.launch {
+        repositoryScope.launch {
             combineTransform(
                 entitiesFlow,
                 hiddenBucketsFlow,
@@ -459,7 +459,7 @@ class MediaRepositoryImpl @Inject constructor(
     }
 
     private fun startBookmarksFlow() {
-        defaultCoroutineScope.launch {
+        repositoryScope.launch {
             mediaFilesFlow.collectLatest { files ->
                 bookmarksFlow.emit(
                     files
@@ -472,7 +472,7 @@ class MediaRepositoryImpl @Inject constructor(
     }
 
     private fun startBookmarksByMediaIdsFlow() {
-        defaultCoroutineScope.launch {
+        repositoryScope.launch {
             bookmarksDao.getAll().collectLatest { entities ->
                 val bookmarks = newLinkedHashMap<Long, Bookmark>(entities.size)
                 for (entity in entities) {
@@ -488,7 +488,7 @@ class MediaRepositoryImpl @Inject constructor(
     }
 
     private fun startBookmarksGarbageCollection() {
-        defaultCoroutineScope.launch {
+        repositoryScope.launch {
             entitiesFlow.collectLatest { entities ->
                 val entitiesIds =
                     entities.mapTo(newLinkedHashSet(entities.size)) { entity -> entity.id }
@@ -508,7 +508,7 @@ class MediaRepositoryImpl @Inject constructor(
     }
 
     private fun startHiddenBucketsFlow() {
-        defaultCoroutineScope.launch {
+        repositoryScope.launch {
             hiddenBucketsDao.getAll().collectLatest { entities ->
                 hiddenBucketsFlow.emit(
                     entities.mapTo(newLinkedHashSet(entities.size)) { entity -> entity.bucketId },
@@ -518,7 +518,7 @@ class MediaRepositoryImpl @Inject constructor(
     }
 
     private fun startHiddenBucketsGarbageCollection() {
-        defaultCoroutineScope.launch {
+        repositoryScope.launch {
             entitiesFlow.collectLatest { entities ->
                 val bucketsIds =
                     entities.mapTo(newLinkedHashSet(entities.size)) { entity -> entity.bucketId }
@@ -537,7 +537,7 @@ class MediaRepositoryImpl @Inject constructor(
         }
     }
 
-    private val defaultCoroutineScope: CoroutineScope =
+    private val repositoryScope: CoroutineScope =
         CoroutineScope(defaultDispatcher + SupervisorJob())
 
     private val entitiesFlow: MutableSharedFlow<List<MediaEntity>> =
