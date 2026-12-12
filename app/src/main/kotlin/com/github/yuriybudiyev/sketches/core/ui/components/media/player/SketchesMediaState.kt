@@ -66,6 +66,7 @@ import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.ProgressiveMediaSource
+import com.github.yuriybudiyev.sketches.core.data.model.ContentDescriptor
 import com.github.yuriybudiyev.sketches.core.platform.memory.getMaxMediaBufferSize
 
 @Composable
@@ -157,10 +158,10 @@ sealed interface SketchesMediaState {
 
     fun seek(position: Long)
 
-    val uri: String?
+    val content: ContentDescriptor?
 
     fun open(
-        uri: String,
+        content: ContentDescriptor,
         position: Long = 0L,
         playWhenReady: Boolean = false,
         volumeEnabled: Boolean = false,
@@ -521,11 +522,11 @@ private class SketchesMediaStateImpl @RememberInComposition constructor(
         positionPeriodicUpdateJob = null
     }
 
-    override var uri: String? by mutableStateOf(null)
+    override var content: ContentDescriptor? by mutableStateOf(null)
         private set
 
     override fun open(
-        uri: String,
+        content: ContentDescriptor,
         position: Long,
         playWhenReady: Boolean,
         volumeEnabled: Boolean,
@@ -537,10 +538,10 @@ private class SketchesMediaStateImpl @RememberInComposition constructor(
         }
         player.withCheck(Player.COMMAND_CHANGE_MEDIA_ITEMS) {
             setMediaItem(
-                MediaItem.fromUri(uri),
+                MediaItem.fromUri(content.uri),
                 position,
             )
-            this@SketchesMediaStateImpl.uri = uri
+            this@SketchesMediaStateImpl.content = content
         }
         player.withCheck(Player.COMMAND_PREPARE) {
             prepare()
@@ -570,7 +571,7 @@ private class SketchesMediaStateImpl @RememberInComposition constructor(
     }
 
     private fun releasePlayer() {
-        uri = null
+        content = null
         stopPositionPeriodicUpdate()
         player.removeListener(this)
         player.withCheck(Player.COMMAND_RELEASE) {
@@ -606,7 +607,7 @@ private data class SketchesMediaStateConfig(
     val isVolumeEnabled: Boolean,
     val isRepeatEnabled: Boolean,
     val position: Long,
-    val uri: String?,
+    val content: ContentDescriptor?,
     val isPlayedAtLeastOnce: Boolean,
 ): Parcelable
 
@@ -620,9 +621,9 @@ private class SketchesMediaStateImplSaver(
             context,
             coroutineScope,
         ).apply {
-            if (value.uri != null) {
+            if (value.content != null) {
                 open(
-                    uri = value.uri,
+                    content = value.content,
                     position = value.position,
                     playWhenReady = value.isPlaying,
                     volumeEnabled = value.isVolumeEnabled,
@@ -650,7 +651,7 @@ private class SketchesMediaStateImplSaver(
             isVolumeEnabled = value.isVolumeEnabled,
             isRepeatEnabled = value.isRepeatEnabled,
             position = value.position,
-            uri = value.uri,
+            content = value.content,
             isPlayedAtLeastOnce = value.isPlayedAtLeastOnce,
         )
 }

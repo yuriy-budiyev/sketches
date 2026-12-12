@@ -68,8 +68,8 @@ import com.github.yuriybudiyev.sketches.core.data.dao.HiddenBucketsDao
 import com.github.yuriybudiyev.sketches.core.data.entity.BookmarkEntity
 import com.github.yuriybudiyev.sketches.core.data.entity.HiddenBucketEntity
 import com.github.yuriybudiyev.sketches.core.data.model.Bookmark
+import com.github.yuriybudiyev.sketches.core.data.model.ContentDescriptor
 import com.github.yuriybudiyev.sketches.core.data.model.MediaBucket
-import com.github.yuriybudiyev.sketches.core.data.model.MediaContentDescriptor
 import com.github.yuriybudiyev.sketches.core.data.model.MediaFile
 import com.github.yuriybudiyev.sketches.core.data.model.MediaType
 import com.github.yuriybudiyev.sketches.core.platform.content.MediaStoreBatchSize
@@ -384,7 +384,7 @@ class MediaRepositoryImpl @Inject constructor(
                         width = width,
                         height = height,
                         size = cursor.getLongOrDefault(sizeColumn) { 0L },
-                        content = MediaContentDescriptor(
+                        content = ContentDescriptor(
                             uri = ContentUris.withAppendedId(contentUri, id).toString(),
                             version = cursor.getLong(versionColumn),
                         ),
@@ -419,7 +419,7 @@ class MediaRepositoryImpl @Inject constructor(
                             height = entity.height,
                             size = entity.size,
                             bookmark = bookmarks[entity.id],
-                            uri = entity.content.uri,
+                            content = entity.content,
                         )
                     },
                 )
@@ -480,7 +480,7 @@ class MediaRepositoryImpl @Inject constructor(
                             id = bucketId,
                             name = bucketInfo.name,
                             size = bucketInfo.size,
-                            coverUri = bucketInfo.coverContent.uri,
+                            coverContent = bucketInfo.coverContent,
                             coverDateAdded = bucketInfo.coverDateAdded,
                             isHidden = hiddenBuckets.contains(bucketId),
                         ),
@@ -657,13 +657,13 @@ class MediaRepositoryImpl @Inject constructor(
         val width: Int,
         val height: Int,
         val size: Long,
-        val content: MediaContentDescriptor,
+        val content: ContentDescriptor,
     )
 
     private data class MediaBucketInfo(
         val id: Long,
         val name: String,
-        val coverContent: MediaContentDescriptor,
+        val coverContent: ContentDescriptor,
         val coverDateAdded: LocalDateTime,
         var size: Int,
     )

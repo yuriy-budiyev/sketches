@@ -54,33 +54,34 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import coil3.BitmapImage
 import coil3.compose.asPainter
+import com.github.yuriybudiyev.sketches.core.data.model.ContentDescriptor
 import com.github.yuriybudiyev.sketches.core.imageloader.components.cache.imageMemoryCache
 import com.github.yuriybudiyev.sketches.core.media.createBlurredBitmap
 import com.github.yuriybudiyev.sketches.core.ui.dimens.LocalDimens
 
 @Composable
 fun MediaPreviewPlaceholder(
-    uri: String?,
+    content: ContentDescriptor?,
     modifier: Modifier = Modifier,
 ) {
-    if (uri == null) {
+    if (content == null) {
         return
     }
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        MediaPreviewPlaceholderImpl31(uri, modifier)
+        MediaPreviewPlaceholderImpl31(content, modifier)
     } else {
-        MediaPreviewPlaceholderImpl(uri, modifier)
+        MediaPreviewPlaceholderImpl(content, modifier)
     }
 }
 
 @Composable
 private fun MediaPreviewPlaceholderImpl31(
-    uri: String,
+    content: ContentDescriptor,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
-    val painter = remember(uri, context) {
-        context.imageMemoryCache[uri]?.run { image.asPainter(context, FilterQuality.High) }
+    val painter = remember(content, context) {
+        context.imageMemoryCache[content]?.run { image.asPainter(context, FilterQuality.High) }
     }
     if (painter == null) {
         return
@@ -111,11 +112,11 @@ private fun MediaPreviewPlaceholderImpl31(
 @Composable
 @DeprecatedSinceApi(Build.VERSION_CODES.S)
 private fun MediaPreviewPlaceholderImpl(
-    uri: String,
+    content: ContentDescriptor,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
-    val image = remember(uri, context) { context.imageMemoryCache[uri]?.image }
+    val image = remember(content, context) { context.imageMemoryCache[content]?.image }
     if (image == null) {
         return
     }

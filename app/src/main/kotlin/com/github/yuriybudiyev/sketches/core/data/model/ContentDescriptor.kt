@@ -24,15 +24,22 @@
 
 package com.github.yuriybudiyev.sketches.core.data.model
 
+import kotlinx.parcelize.IgnoredOnParcel
+import kotlinx.parcelize.Parcelize
+import android.os.Parcelable
 import androidx.compose.runtime.Immutable
 
 @Immutable
-class MediaContentDescriptor(
+@Parcelize
+class ContentDescriptor(
     val uri: String,
     val version: Long,
-) {
+): Parcelable {
 
+    @IgnoredOnParcel
     private val hash: Int
+
+    @IgnoredOnParcel
     private val key: String
 
     init {
@@ -46,7 +53,7 @@ class MediaContentDescriptor(
     override fun equals(other: Any?): Boolean =
         when {
             other === this -> true
-            other is MediaContentDescriptor ->
+            other is ContentDescriptor ->
                 other.hash == this.hash &&
                     other.uri == this.uri &&
                     other.version == this.version

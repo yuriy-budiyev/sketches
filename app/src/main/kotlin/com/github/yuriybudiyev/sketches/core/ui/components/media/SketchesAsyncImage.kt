@@ -62,6 +62,7 @@ import coil3.request.SuccessResult
 import coil3.size.Scale
 import coil3.size.SizeResolver
 import com.github.yuriybudiyev.sketches.R
+import com.github.yuriybudiyev.sketches.core.data.model.ContentDescriptor
 import com.github.yuriybudiyev.sketches.core.imageloader.components.cache.allowLocalDiskCache
 import com.github.yuriybudiyev.sketches.core.ui.animation.defaultAnimationSpec
 import com.github.yuriybudiyev.sketches.core.ui.components.SketchesZoomableBox
@@ -73,7 +74,7 @@ import com.github.yuriybudiyev.sketches.core.ui.graphics.withHighTransparency
 
 @Composable
 fun SketchesThumbnailAsyncImage(
-    uri: String,
+    content: ContentDescriptor,
     contentDescription: String,
     modifier: Modifier = Modifier,
 ) {
@@ -81,11 +82,11 @@ fun SketchesThumbnailAsyncImage(
     val sizeResolver = rememberConstraintsSizeResolver()
     var imagePainter by remember { mutableStateOf<Painter?>(null, referentialEqualityPolicy()) }
     var errorVisible by remember { mutableStateOf(false) }
-    LaunchedEffect(uri, context, sizeResolver) {
+    LaunchedEffect(content, context, sizeResolver) {
         imagePainter = null
         errorVisible = false
         val imageRequest = ImageRequest.Builder(context)
-            .data(uri)
+            .data(content)
             .size(sizeResolver)
             .scale(Scale.FILL)
             .allowLocalDiskCache(true)
@@ -143,7 +144,7 @@ fun SketchesThumbnailAsyncImage(
 
 @Composable
 fun SketchesPreviewAsyncImage(
-    uri: String,
+    content: ContentDescriptor,
     contentDescription: String,
     modifier: Modifier = Modifier,
     zoomState: ZoomState = rememberZoomState(),
@@ -155,14 +156,14 @@ fun SketchesPreviewAsyncImage(
     var image by remember { mutableStateOf<Image?>(null, referentialEqualityPolicy()) }
     var placeholderVisible by remember { mutableStateOf(true) }
     var errorVisible by remember { mutableStateOf(false) }
-    LaunchedEffect(uri, context) {
+    LaunchedEffect(content, context) {
         imageAlpha.snapTo(0F)
         imagePainter = null
         image = null
         placeholderVisible = true
         errorVisible = false
         val imageRequest = ImageRequest.Builder(context)
-            .data(uri)
+            .data(content)
             .size(SizeResolver.ORIGINAL)
             .scale(Scale.FIT)
             .allowLocalDiskCache(false)
@@ -207,7 +208,7 @@ fun SketchesPreviewAsyncImage(
         contentAlignment = Alignment.Center,
     ) {
         if (placeholderVisible) {
-            MediaPreviewPlaceholder(uri)
+            MediaPreviewPlaceholder(content)
         }
         val imagePainter = imagePainter
         if (imagePainter != null) {

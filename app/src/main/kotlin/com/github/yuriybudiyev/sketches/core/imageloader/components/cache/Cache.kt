@@ -46,6 +46,7 @@ import coil3.request.allowHardware
 import coil3.size.Dimension
 import coil3.size.Size
 import coil3.toBitmap
+import com.github.yuriybudiyev.sketches.core.data.model.ContentDescriptor
 import com.github.yuriybudiyev.sketches.core.math.floorEven
 import com.github.yuriybudiyev.sketches.core.math.toIntClamped
 import com.github.yuriybudiyev.sketches.core.platform.memory.getMaxMemory
@@ -65,12 +66,13 @@ class LocalCacheInterceptor(
         if (request.extras[AllowLocalDiskCacheKey] != true) {
             return chain.proceed()
         }
-        val uri = request.data as? String ?: return chain.proceed()
-        val colonIndex = uri.indexOf(':')
+        val content = request.data as? ContentDescriptor ?: return chain.proceed()
+        val contentUri = content.uri
+        val colonIndex = contentUri.indexOf(':')
         if (colonIndex < 1) {
             return chain.proceed()
         }
-        val scheme = uri.substring(startIndex = 0, endIndex = colonIndex)
+        val scheme = contentUri.substring(startIndex = 0, endIndex = colonIndex)
         if (scheme != "content" && scheme != "file") {
             return chain.proceed()
         }
@@ -79,7 +81,7 @@ class LocalCacheInterceptor(
         val chainHeight = (chainSize.height as? Dimension.Pixels)?.px ?: return chain.proceed()
         val requiredSize = max(chainWidth, chainHeight)
         val hardwareBitmapsAllowed = request.allowHardware
-        val memoryEntry = memoryCache[uri]
+        val memoryEntry = memoryCache[content]
         if (memoryEntry != null) {
             val memoryImage = memoryEntry.image
             val sampled = memoryEntry.isSampled
@@ -98,7 +100,7 @@ class LocalCacheInterceptor(
                 )
             }
         }
-        diskCache.openSnapshot(uri)?.use { snapshot ->
+        diskCache.openSnapshot(content.toString())?.use { snapshot ->
             val sampled = diskCache.fileSystem.read(snapshot.metadata) {
                 val lines = readString(Charsets.UTF_8).lines()
                 var sampled = true
@@ -136,7 +138,7 @@ class LocalCacheInterceptor(
             if (bitmap != null) {
                 val diskImage = bitmap.asImage(shareable = !bitmap.isMutable)
                 diskImage.bitmap.prepareToDraw()
-                memoryCache[uri] = ImageMemoryCache.Entry(diskImage, sampled)
+                memoryCache[content] = ImageMemoryCache.Entry(diskImage, sampled)
                 return SuccessResult(
                     image = diskImage,
                     request = request,
@@ -154,9 +156,9 @@ class LocalCacheInterceptor(
             val width = bitmap.width
             val height = bitmap.height
             val sampled = result.isSampled
-            diskCache.openEditor(uri)?.let { editor ->
+            diskCache.openEditor(content.toString())?.let { editor ->
                 diskCache.fileSystem.write(editor.metadata, mustCreate = false) {
-                    writeUtf8("$uri\n")
+                    writeUtf8("$contentUri\n")
                     writeUtf8("$width\n")
                     writeUtf8("$height\n")
                     writeUtf8("$sampled\n")
@@ -181,7 +183,7 @@ class LocalCacheInterceptor(
             }
             val resultImage = bitmap.asImage(shareable = !bitmap.isMutable)
             resultImage.bitmap.prepareToDraw()
-            memoryCache[uri] = ImageMemoryCache.Entry(resultImage, sampled)
+            memoryCache[content] = ImageMemoryCache.Entry(resultImage, sampled)
             return SuccessResult(
                 image = resultImage,
                 request = request,
@@ -206,19 +208,19 @@ inline val Context.imageMemoryCache: ImageMemoryCache
 
 class ImageMemoryCache private constructor(maxSize: Int) {
 
-    operator fun set(uri: String, image: Entry) {
-        imageCache[uri] = image
+    operator fun set(descriptor: ContentDescriptor, image: Entry) {
+        imageCache[descriptor] = image
     }
 
-    operator fun get(uri: String): Entry? =
-        imageCache[uri]
+    operator fun get(descriptor: ContentDescriptor): Entry? =
+        imageCache[descriptor]
 
-    private val imageCache: LruCache<String, Entry> = CacheImpl(maxSize)
+    private val imageCache: LruCache<ContentDescriptor, Entry> = CacheImpl(maxSize)
     private val memoryCallbacks: ComponentCallbacks2 = CallbacksImpl()
 
-    private class CacheImpl(maxSize: Int): LruCache<String, Entry>(maxSize) {
+    private class CacheImpl(maxSize: Int): LruCache<ContentDescriptor, Entry>(maxSize) {
 
-        override fun sizeOf(key: String, value: Entry): Int =
+        override fun sizeOf(key: ContentDescriptor, value: Entry): Int =
             value.image.size.toIntClamped()
     }
 

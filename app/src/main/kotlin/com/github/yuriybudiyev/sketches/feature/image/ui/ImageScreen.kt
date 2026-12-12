@@ -122,6 +122,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.github.yuriybudiyev.sketches.R
+import com.github.yuriybudiyev.sketches.core.data.model.ContentDescriptor
 import com.github.yuriybudiyev.sketches.core.data.model.MediaFile
 import com.github.yuriybudiyev.sketches.core.data.model.MediaType
 import com.github.yuriybudiyev.sketches.core.navigation.LocalNavResultStore
@@ -177,7 +178,7 @@ fun ImageRoute(viewModel: ImageScreenViewModel) {
             )
         },
         onDeleteImage = { _, file ->
-            viewModel.deleteMedia(listOf(file.uri.toUri()))
+            viewModel.deleteMedia(listOf(file.content.uri.toUri()))
         },
         onCreateBookmark = { mediaId ->
             viewModel.createBookmark(mediaId)
@@ -565,7 +566,7 @@ private fun ImageScreenLayout(
                         coroutineScope.launch {
                             val file = currentFile
                             shareManager.startChooserActivity(
-                                file.uri.toUri(),
+                                file.content.uri.toUri(),
                                 file.mimeType,
                                 shareHint,
                             )
@@ -583,7 +584,7 @@ private fun ImageScreenLayout(
                         coroutineScope.launch {
                             deleteRequestLauncher.launchDeleteMediaRequest(
                                 context,
-                                listOf(currentFile.uri.toUri()),
+                                listOf(currentFile.content.uri.toUri()),
                             )
                         }
                     } else {
@@ -802,7 +803,7 @@ private fun MediaPager(
         MediaPage(
             state = state,
             number = page,
-            fileUri = file.uri,
+            fileContent = file.content,
             fileType = file.mediaType,
             onPageTap = onPageTap,
             controllerVisible = controllerVisible,
@@ -820,7 +821,7 @@ private fun MediaPager(
 private fun MediaPage(
     state: PagerState,
     number: Int,
-    fileUri: String,
+    fileContent: ContentDescriptor,
     fileType: MediaType,
     onPageTap: () -> Unit,
     controllerVisible: Boolean,
@@ -859,7 +860,7 @@ private fun MediaPage(
                 state = state,
                 zoomState = zoomState,
                 number = number,
-                fileUri = fileUri,
+                fileContent = fileContent,
                 onPageTap = onPageTap,
                 modifier = modifier,
             )
@@ -869,7 +870,7 @@ private fun MediaPage(
                 state = state,
                 zoomState = zoomState,
                 number = number,
-                fileUri = fileUri,
+                fileContent = fileContent,
                 onPageTap = onPageTap,
                 controllerVisible = controllerVisible,
                 controllerStartPadding = controllerStartPadding,
@@ -888,7 +889,7 @@ private fun ImagePage(
     state: PagerState,
     zoomState: ZoomState,
     number: Int,
-    fileUri: String,
+    fileContent: ContentDescriptor,
     onPageTap: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -900,7 +901,7 @@ private fun ImagePage(
         }
     }
     SketchesPreviewAsyncImage(
-        uri = fileUri,
+        content = fileContent,
         contentDescription = stringResource(R.string.image),
         onTap = onPageTap,
         modifier = modifier,
@@ -913,7 +914,7 @@ private fun VideoPage(
     state: PagerState,
     zoomState: ZoomState,
     number: Int,
-    fileUri: String,
+    fileContent: ContentDescriptor,
     onPageTap: () -> Unit,
     controllerVisible: Boolean,
     controllerStartPadding: Dp,
@@ -925,8 +926,8 @@ private fun VideoPage(
 ) {
     val number by rememberUpdatedState(number)
     val mediaState = rememberSketchesMediaState()
-    DisposableEffect(fileUri) {
-        mediaState.open(fileUri)
+    DisposableEffect(fileContent) {
+        mediaState.open(fileContent)
         onDispose {
             mediaState.close()
             mediaState.release()
@@ -1010,7 +1011,7 @@ private fun MediaBar(
         ) { position ->
             val file = files[position]
             MediaBarItem(
-                uri = file.uri,
+                content = file.content,
                 mediaType = file.mediaType,
                 isCurrentItem = position == currentIndex,
                 onClick = { onItemClick(position, file) },
@@ -1022,7 +1023,7 @@ private fun MediaBar(
 
 @Composable
 private fun MediaBarItem(
-    uri: String,
+    content: ContentDescriptor,
     mediaType: MediaType,
     isCurrentItem: Boolean,
     onClick: () -> Unit,
@@ -1046,7 +1047,7 @@ private fun MediaBarItem(
             .clickable(onClick = onClick),
     ) {
         SketchesThumbnailAsyncImage(
-            uri = uri,
+            content = content,
             contentDescription = stringResource(
                 id = when (mediaType) {
                     MediaType.Image -> R.string.image
