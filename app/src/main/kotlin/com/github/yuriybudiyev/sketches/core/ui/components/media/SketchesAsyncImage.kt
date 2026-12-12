@@ -55,6 +55,7 @@ import coil3.BitmapImage
 import coil3.Image
 import coil3.compose.asPainter
 import coil3.compose.rememberConstraintsSizeResolver
+import coil3.decode.DataSource
 import coil3.imageLoader
 import coil3.request.ErrorResult
 import coil3.request.ImageRequest
@@ -80,9 +81,11 @@ fun SketchesThumbnailAsyncImage(
 ) {
     val context = LocalContext.current
     val sizeResolver = rememberConstraintsSizeResolver()
+    val imageAlpha = remember { Animatable(0F).apply { updateBounds(0F, 1F) } }
     var imagePainter by remember { mutableStateOf<Painter?>(null, referentialEqualityPolicy()) }
     var errorVisible by remember { mutableStateOf(false) }
     LaunchedEffect(content, context, sizeResolver) {
+        imageAlpha.snapTo(0F)
         imagePainter = null
         errorVisible = false
         val imageRequest = ImageRequest.Builder(context)
@@ -94,11 +97,14 @@ fun SketchesThumbnailAsyncImage(
         val imageResult = context.imageLoader.execute(imageRequest)
         when (imageResult) {
             is SuccessResult -> {
-                errorVisible = false
                 imagePainter = imageResult.image.asPainter(context, FilterQuality.High)
+                if (imageResult.dataSource == DataSource.MEMORY_CACHE) {
+                    imageAlpha.snapTo(1F)
+                } else {
+                    imageAlpha.animateTo(1F, defaultAnimationSpec())
+                }
             }
             is ErrorResult -> {
-                imagePainter = null
                 errorVisible = true
             }
         }
@@ -123,6 +129,9 @@ fun SketchesThumbnailAsyncImage(
         if (imagePainter != null) {
             Box(
                 modifier = Modifier
+                    .graphicsLayer {
+                        alpha = imageAlpha.value
+                    }
                     .matchParentSize()
                     .paint(
                         painter = imagePainter,
@@ -171,7 +180,6 @@ fun SketchesPreviewAsyncImage(
         val imageResult = context.imageLoader.execute(imageRequest)
         when (imageResult) {
             is SuccessResult -> {
-                errorVisible = false
                 val resultImage = imageResult.image
                 image = resultImage
                 imagePainter = resultImage.asPainter(context, FilterQuality.High)
@@ -179,9 +187,6 @@ fun SketchesPreviewAsyncImage(
                 placeholderVisible = false
             }
             is ErrorResult -> {
-                imageAlpha.snapTo(0F)
-                imagePainter = null
-                image = null
                 errorVisible = true
                 placeholderVisible = false
             }
