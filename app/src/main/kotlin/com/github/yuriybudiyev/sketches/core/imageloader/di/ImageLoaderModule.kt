@@ -50,8 +50,8 @@ import coil3.request.maxBitmapSize
 import coil3.serviceLoaderEnabled
 import coil3.svg.SvgDecoder
 import coil3.video.VideoFrameDecoder
+import com.github.yuriybudiyev.sketches.core.imageloader.components.ContentDescriptorMapper
 import com.github.yuriybudiyev.sketches.core.imageloader.components.FallbackDecoderInterceptor
-import com.github.yuriybudiyev.sketches.core.imageloader.components.MediaContentDescriptorMapper
 import com.github.yuriybudiyev.sketches.core.imageloader.components.cache.LocalCacheInterceptor
 import com.github.yuriybudiyev.sketches.core.imageloader.components.cache.imageMemoryCache
 import com.github.yuriybudiyev.sketches.core.imageloader.executor.ImageLoaderExecutor
@@ -107,7 +107,7 @@ object ImageLoaderModule {
                             .build(),
                     ),
                 )
-                add(MediaContentDescriptorMapper())
+                add(ContentDescriptorMapper())
             }
             .build()
     }

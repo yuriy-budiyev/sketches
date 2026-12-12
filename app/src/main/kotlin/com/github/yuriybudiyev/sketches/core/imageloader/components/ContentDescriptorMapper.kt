@@ -30,7 +30,7 @@ import coil3.request.Options
 import coil3.toUri
 import com.github.yuriybudiyev.sketches.core.data.model.ContentDescriptor
 
-class MediaContentDescriptorMapper: Mapper<ContentDescriptor, Uri> {
+class ContentDescriptorMapper: Mapper<ContentDescriptor, Uri> {
 
     override fun map(data: ContentDescriptor, options: Options): Uri =
         data.uri.toUri()
