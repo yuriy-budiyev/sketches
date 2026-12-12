@@ -208,12 +208,12 @@ inline val Context.imageMemoryCache: ImageMemoryCache
 
 class ImageMemoryCache private constructor(maxSize: Int) {
 
-    operator fun set(descriptor: ContentDescriptor, image: Entry) {
-        imageCache[descriptor] = image
+    operator fun set(key: ContentDescriptor, entry: Entry) {
+        imageCache[key] = entry
     }
 
-    operator fun get(descriptor: ContentDescriptor): Entry? =
-        imageCache[descriptor]
+    operator fun get(key: ContentDescriptor): Entry? =
+        imageCache[key]
 
     private val imageCache: LruCache<ContentDescriptor, Entry> = CacheImpl(maxSize)
     private val memoryCallbacks: ComponentCallbacks2 = CallbacksImpl()
