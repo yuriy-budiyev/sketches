@@ -40,14 +40,14 @@ class MediaData(
     private val hash: Int
 
     @IgnoredOnParcel
-    private val key: String
+    private val uid: String
 
     init {
         var hash = 17
         hash = 31 * hash + uri.hashCode()
         hash = 31 * hash + version.hashCode()
         this.hash = hash
-        this.key = "$uri/$version"
+        this.uid = "$uri/$version"
     }
 
     override fun equals(other: Any?): Boolean =
@@ -64,5 +64,5 @@ class MediaData(
         hash
 
     override fun toString(): String =
-        key
+        uid
 }
