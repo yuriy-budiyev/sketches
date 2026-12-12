@@ -54,14 +54,14 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import coil3.BitmapImage
 import coil3.compose.asPainter
-import com.github.yuriybudiyev.sketches.core.data.model.ContentDescriptor
+import com.github.yuriybudiyev.sketches.core.data.model.MediaData
 import com.github.yuriybudiyev.sketches.core.imageloader.components.cache.imageMemoryCache
 import com.github.yuriybudiyev.sketches.core.media.createBlurredBitmap
 import com.github.yuriybudiyev.sketches.core.ui.dimens.LocalDimens
 
 @Composable
 fun MediaPreviewPlaceholder(
-    data: ContentDescriptor?,
+    data: MediaData?,
     modifier: Modifier = Modifier,
 ) {
     if (data == null) {
@@ -76,7 +76,7 @@ fun MediaPreviewPlaceholder(
 
 @Composable
 private fun MediaPreviewPlaceholderImpl31(
-    data: ContentDescriptor,
+    data: MediaData,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -112,7 +112,7 @@ private fun MediaPreviewPlaceholderImpl31(
 @Composable
 @DeprecatedSinceApi(Build.VERSION_CODES.S)
 private fun MediaPreviewPlaceholderImpl(
-    data: ContentDescriptor,
+    data: MediaData,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current

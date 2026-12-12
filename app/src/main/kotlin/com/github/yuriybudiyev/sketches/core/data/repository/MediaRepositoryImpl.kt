@@ -67,9 +67,9 @@ import com.github.yuriybudiyev.sketches.core.data.dao.BookmarksDao
 import com.github.yuriybudiyev.sketches.core.data.dao.HiddenBucketsDao
 import com.github.yuriybudiyev.sketches.core.data.entity.BookmarkEntity
 import com.github.yuriybudiyev.sketches.core.data.entity.HiddenBucketEntity
-import com.github.yuriybudiyev.sketches.core.data.model.Bookmark
-import com.github.yuriybudiyev.sketches.core.data.model.ContentDescriptor
+import com.github.yuriybudiyev.sketches.core.data.model.MediaBookmark
 import com.github.yuriybudiyev.sketches.core.data.model.MediaBucket
+import com.github.yuriybudiyev.sketches.core.data.model.MediaData
 import com.github.yuriybudiyev.sketches.core.data.model.MediaFile
 import com.github.yuriybudiyev.sketches.core.data.model.MediaType
 import com.github.yuriybudiyev.sketches.core.platform.content.MediaStoreBatchSize
@@ -384,7 +384,7 @@ class MediaRepositoryImpl @Inject constructor(
                         width = width,
                         height = height,
                         size = cursor.getLongOrDefault(sizeColumn) { 0L },
-                        data = ContentDescriptor(
+                        data = MediaData(
                             uri = ContentUris.withAppendedId(contentUri, id).toString(),
                             version = cursor.getLong(versionColumn),
                         ),
@@ -507,10 +507,10 @@ class MediaRepositoryImpl @Inject constructor(
     private fun startBookmarksByMediaIdsFlow() {
         repositoryScope.launch {
             bookmarksDao.getAll().collectLatest { entities ->
-                val bookmarks = newLinkedHashMap<Long, Bookmark>(entities.size)
+                val bookmarks = newLinkedHashMap<Long, MediaBookmark>(entities.size)
                 for (entity in entities) {
                     val mediaId = entity.mediaId
-                    bookmarks[mediaId] = Bookmark(
+                    bookmarks[mediaId] = MediaBookmark(
                         mediaId = mediaId,
                         dateAdded = entity.dateAdded,
                     )
@@ -588,7 +588,7 @@ class MediaRepositoryImpl @Inject constructor(
     private val bookmarksFlow: MutableSharedFlow<List<MediaFile>> =
         cachingMutableSharedFlow()
 
-    private val bookmarksByMediaIdsFlow: MutableSharedFlow<Map<Long, Bookmark>> =
+    private val bookmarksByMediaIdsFlow: MutableSharedFlow<Map<Long, MediaBookmark>> =
         cachingMutableSharedFlow()
 
     private val hiddenBucketsFlow: MutableSharedFlow<Set<Long>> =
@@ -657,13 +657,13 @@ class MediaRepositoryImpl @Inject constructor(
         val width: Int,
         val height: Int,
         val size: Long,
-        val data: ContentDescriptor,
+        val data: MediaData,
     )
 
     private data class MediaBucketInfo(
         val id: Long,
         val name: String,
-        val coverData: ContentDescriptor,
+        val coverData: MediaData,
         val coverDateAdded: LocalDateTime,
         var size: Int,
     )

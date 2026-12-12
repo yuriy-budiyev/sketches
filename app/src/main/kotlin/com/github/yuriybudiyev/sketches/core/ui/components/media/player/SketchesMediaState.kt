@@ -66,7 +66,7 @@ import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.ProgressiveMediaSource
-import com.github.yuriybudiyev.sketches.core.data.model.ContentDescriptor
+import com.github.yuriybudiyev.sketches.core.data.model.MediaData
 import com.github.yuriybudiyev.sketches.core.platform.memory.getMaxMediaBufferSize
 
 @Composable
@@ -158,10 +158,10 @@ sealed interface SketchesMediaState {
 
     fun seek(position: Long)
 
-    val data: ContentDescriptor?
+    val data: MediaData?
 
     fun open(
-        data: ContentDescriptor,
+        data: MediaData,
         position: Long = 0L,
         playWhenReady: Boolean = false,
         volumeEnabled: Boolean = false,
@@ -522,11 +522,11 @@ private class SketchesMediaStateImpl @RememberInComposition constructor(
         positionPeriodicUpdateJob = null
     }
 
-    override var data: ContentDescriptor? by mutableStateOf(null)
+    override var data: MediaData? by mutableStateOf(null)
         private set
 
     override fun open(
-        data: ContentDescriptor,
+        data: MediaData,
         position: Long,
         playWhenReady: Boolean,
         volumeEnabled: Boolean,
@@ -607,7 +607,7 @@ private data class SketchesMediaStateConfig(
     val isVolumeEnabled: Boolean,
     val isRepeatEnabled: Boolean,
     val position: Long,
-    val data: ContentDescriptor?,
+    val data: MediaData?,
     val isPlayedAtLeastOnce: Boolean,
 ): Parcelable
 

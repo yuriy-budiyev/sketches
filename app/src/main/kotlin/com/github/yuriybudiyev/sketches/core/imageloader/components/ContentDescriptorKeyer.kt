@@ -26,10 +26,10 @@ package com.github.yuriybudiyev.sketches.core.imageloader.components
 
 import coil3.key.Keyer
 import coil3.request.Options
-import com.github.yuriybudiyev.sketches.core.data.model.ContentDescriptor
+import com.github.yuriybudiyev.sketches.core.data.model.MediaData
 
-class ContentDescriptorKeyer: Keyer<ContentDescriptor> {
+class ContentDescriptorKeyer: Keyer<MediaData> {
 
-    override fun key(data: ContentDescriptor, options: Options): String =
+    override fun key(data: MediaData, options: Options): String =
         data.toString()
 }

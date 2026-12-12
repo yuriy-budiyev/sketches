@@ -79,8 +79,8 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.github.yuriybudiyev.sketches.R
-import com.github.yuriybudiyev.sketches.core.data.model.ContentDescriptor
 import com.github.yuriybudiyev.sketches.core.data.model.MediaBucket
+import com.github.yuriybudiyev.sketches.core.data.model.MediaData
 import com.github.yuriybudiyev.sketches.core.data.model.MediaFile
 import com.github.yuriybudiyev.sketches.core.data.model.MediaType
 import com.github.yuriybudiyev.sketches.core.text.capitalizeFirstChar
@@ -419,7 +419,7 @@ private fun DateItem(
 
 @Composable
 private fun MediaFileItem(
-    data: ContentDescriptor,
+    data: MediaData,
     mediaType: MediaType,
     isSelected: Boolean,
     onLongClick: () -> Unit,
@@ -473,7 +473,7 @@ private fun MediaFileItem(
 private fun MediaBucketItem(
     name: String,
     size: Int,
-    coverData: ContentDescriptor,
+    coverData: MediaData,
     isHidden: Boolean,
     isSelected: Boolean,
     onLongClick: () -> Unit,

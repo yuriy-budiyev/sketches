@@ -31,7 +31,7 @@ import androidx.compose.runtime.Immutable
 
 @Immutable
 @Parcelize
-class ContentDescriptor(
+class MediaData(
     val uri: String,
     val version: Long,
 ): Parcelable {
@@ -53,7 +53,7 @@ class ContentDescriptor(
     override fun equals(other: Any?): Boolean =
         when {
             other === this -> true
-            other is ContentDescriptor ->
+            other is MediaData ->
                 other.hash == this.hash &&
                     other.uri == this.uri &&
                     other.version == this.version

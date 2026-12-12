@@ -122,7 +122,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.github.yuriybudiyev.sketches.R
-import com.github.yuriybudiyev.sketches.core.data.model.ContentDescriptor
+import com.github.yuriybudiyev.sketches.core.data.model.MediaData
 import com.github.yuriybudiyev.sketches.core.data.model.MediaFile
 import com.github.yuriybudiyev.sketches.core.data.model.MediaType
 import com.github.yuriybudiyev.sketches.core.navigation.LocalNavResultStore
@@ -821,7 +821,7 @@ private fun MediaPager(
 private fun MediaPage(
     state: PagerState,
     number: Int,
-    fileData: ContentDescriptor,
+    fileData: MediaData,
     fileType: MediaType,
     onPageTap: () -> Unit,
     controllerVisible: Boolean,
@@ -889,7 +889,7 @@ private fun ImagePage(
     state: PagerState,
     zoomState: ZoomState,
     number: Int,
-    fileData: ContentDescriptor,
+    fileData: MediaData,
     onPageTap: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -914,7 +914,7 @@ private fun VideoPage(
     state: PagerState,
     zoomState: ZoomState,
     number: Int,
-    fileData: ContentDescriptor,
+    fileData: MediaData,
     onPageTap: () -> Unit,
     controllerVisible: Boolean,
     controllerStartPadding: Dp,
@@ -1023,7 +1023,7 @@ private fun MediaBar(
 
 @Composable
 private fun MediaBarItem(
-    data: ContentDescriptor,
+    data: MediaData,
     mediaType: MediaType,
     isCurrentItem: Boolean,
     onClick: () -> Unit,

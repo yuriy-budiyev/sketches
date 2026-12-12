@@ -28,7 +28,7 @@ import java.time.LocalDateTime
 import androidx.compose.runtime.Immutable
 
 @Immutable
-data class Bookmark(
+data class MediaBookmark(
     val mediaId: Long,
     val dateAdded: LocalDateTime,
 )

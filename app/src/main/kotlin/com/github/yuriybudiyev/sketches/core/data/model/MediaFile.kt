@@ -42,6 +42,6 @@ data class MediaFile(
     val width: Int,
     val height: Int,
     val size: Long,
-    val bookmark: Bookmark?,
-    val data: ContentDescriptor,
+    val bookmark: MediaBookmark?,
+    val data: MediaData,
 )

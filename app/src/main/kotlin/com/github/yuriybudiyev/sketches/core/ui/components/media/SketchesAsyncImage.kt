@@ -67,7 +67,7 @@ import coil3.request.SuccessResult
 import coil3.size.Scale
 import coil3.size.SizeResolver
 import com.github.yuriybudiyev.sketches.R
-import com.github.yuriybudiyev.sketches.core.data.model.ContentDescriptor
+import com.github.yuriybudiyev.sketches.core.data.model.MediaData
 import com.github.yuriybudiyev.sketches.core.imageloader.components.cache.allowLocalDiskCache
 import com.github.yuriybudiyev.sketches.core.ui.animation.defaultAnimationSpec
 import com.github.yuriybudiyev.sketches.core.ui.components.SketchesZoomableBox
@@ -80,7 +80,7 @@ import com.github.yuriybudiyev.sketches.core.ui.graphics.withHighTransparency
 
 @Composable
 fun SketchesThumbnailAsyncImage(
-    data: ContentDescriptor,
+    data: MediaData,
     contentDescription: String,
     modifier: Modifier = Modifier,
 ) {
@@ -158,7 +158,7 @@ fun SketchesThumbnailAsyncImage(
 
 @Composable
 fun SketchesPreviewAsyncImage(
-    data: ContentDescriptor,
+    data: MediaData,
     contentDescription: String,
     modifier: Modifier = Modifier,
     zoomState: ZoomState = rememberZoomState(),

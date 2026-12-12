@@ -46,7 +46,7 @@ import coil3.request.allowHardware
 import coil3.size.Dimension
 import coil3.size.Size
 import coil3.toBitmap
-import com.github.yuriybudiyev.sketches.core.data.model.ContentDescriptor
+import com.github.yuriybudiyev.sketches.core.data.model.MediaData
 import com.github.yuriybudiyev.sketches.core.math.floorEven
 import com.github.yuriybudiyev.sketches.core.math.toIntClamped
 import com.github.yuriybudiyev.sketches.core.platform.memory.getMaxMemory
@@ -66,7 +66,7 @@ class LocalCacheInterceptor(
         if (request.extras[AllowLocalDiskCacheKey] != true) {
             return chain.proceed()
         }
-        val content = request.data as? ContentDescriptor ?: return chain.proceed()
+        val content = request.data as? MediaData ?: return chain.proceed()
         val contentUri = content.uri
         val colonIndex = contentUri.indexOf(':')
         if (colonIndex < 1) {
@@ -208,19 +208,19 @@ inline val Context.imageMemoryCache: ImageMemoryCache
 
 class ImageMemoryCache private constructor(maxSize: Int) {
 
-    operator fun set(key: ContentDescriptor, entry: Entry) {
+    operator fun set(key: MediaData, entry: Entry) {
         imageCache[key] = entry
     }
 
-    operator fun get(key: ContentDescriptor): Entry? =
+    operator fun get(key: MediaData): Entry? =
         imageCache[key]
 
-    private val imageCache: LruCache<ContentDescriptor, Entry> = CacheImpl(maxSize)
+    private val imageCache: LruCache<MediaData, Entry> = CacheImpl(maxSize)
     private val memoryCallbacks: ComponentCallbacks2 = CallbacksImpl()
 
-    private class CacheImpl(maxSize: Int): LruCache<ContentDescriptor, Entry>(maxSize) {
+    private class CacheImpl(maxSize: Int): LruCache<MediaData, Entry>(maxSize) {
 
-        override fun sizeOf(key: ContentDescriptor, value: Entry): Int =
+        override fun sizeOf(key: MediaData, value: Entry): Int =
             value.image.size.toIntClamped()
     }
 
