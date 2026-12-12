@@ -140,12 +140,14 @@ class MediaRepositoryImpl @Inject constructor(
     }
 
     override suspend fun createBookmark(mediaId: Long) {
-        bookmarksDao.upsert(
-            BookmarkEntity(
-                mediaId = mediaId,
-                dateAdded = LocalDateTime.now(),
-            ),
-        )
+        withContext(ioDispatcher) {
+            bookmarksDao.upsert(
+                BookmarkEntity(
+                    mediaId = mediaId,
+                    dateAdded = LocalDateTime.now(),
+                ),
+            )
+        }
     }
 
     override suspend fun deleteBookmarks(mediaIds: Collection<Long>) {
