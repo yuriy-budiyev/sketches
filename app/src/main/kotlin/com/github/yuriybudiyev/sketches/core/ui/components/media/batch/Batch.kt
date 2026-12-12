@@ -105,7 +105,7 @@ fun Collection<MediaFile>.toUriList(filterIds: Set<Long>): List<Uri> {
     val uris = ArrayList<Uri>(size)
     for (file in this) {
         if (filterIds.contains(file.id)) {
-            uris.add(file.content.uri.toUri())
+            uris.add(file.data.uri.toUri())
         }
         if (uris.size == size) {
             break

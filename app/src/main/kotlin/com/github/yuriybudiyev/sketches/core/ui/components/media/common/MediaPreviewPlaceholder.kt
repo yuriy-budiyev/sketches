@@ -61,27 +61,27 @@ import com.github.yuriybudiyev.sketches.core.ui.dimens.LocalDimens
 
 @Composable
 fun MediaPreviewPlaceholder(
-    content: ContentDescriptor?,
+    data: ContentDescriptor?,
     modifier: Modifier = Modifier,
 ) {
-    if (content == null) {
+    if (data == null) {
         return
     }
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        MediaPreviewPlaceholderImpl31(content, modifier)
+        MediaPreviewPlaceholderImpl31(data, modifier)
     } else {
-        MediaPreviewPlaceholderImpl(content, modifier)
+        MediaPreviewPlaceholderImpl(data, modifier)
     }
 }
 
 @Composable
 private fun MediaPreviewPlaceholderImpl31(
-    content: ContentDescriptor,
+    data: ContentDescriptor,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
-    val painter = remember(content, context) {
-        context.imageMemoryCache[content]?.run { image.asPainter(context, FilterQuality.High) }
+    val painter = remember(data, context) {
+        context.imageMemoryCache[data]?.run { image.asPainter(context, FilterQuality.High) }
     }
     if (painter == null) {
         return
@@ -112,11 +112,11 @@ private fun MediaPreviewPlaceholderImpl31(
 @Composable
 @DeprecatedSinceApi(Build.VERSION_CODES.S)
 private fun MediaPreviewPlaceholderImpl(
-    content: ContentDescriptor,
+    data: ContentDescriptor,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
-    val image = remember(content, context) { context.imageMemoryCache[content]?.image }
+    val image = remember(data, context) { context.imageMemoryCache[data]?.image }
     if (image == null) {
         return
     }

@@ -80,7 +80,7 @@ import com.github.yuriybudiyev.sketches.core.ui.graphics.withHighTransparency
 
 @Composable
 fun SketchesThumbnailAsyncImage(
-    content: ContentDescriptor,
+    data: ContentDescriptor,
     contentDescription: String,
     modifier: Modifier = Modifier,
 ) {
@@ -89,12 +89,12 @@ fun SketchesThumbnailAsyncImage(
     val imageAlpha = remember { Animatable(0F).apply { updateBounds(0F, 1F) } }
     var imagePainter by remember { mutableStateOf<Painter?>(null, referentialEqualityPolicy()) }
     var errorVisible by remember { mutableStateOf(false) }
-    LaunchedEffect(content, context, sizeResolver) {
+    LaunchedEffect(data, context, sizeResolver) {
         imageAlpha.snapTo(0F)
         imagePainter = null
         errorVisible = false
         val imageRequest = ImageRequest.Builder(context)
-            .data(content)
+            .data(data)
             .size(sizeResolver)
             .scale(Scale.FILL)
             .allowLocalDiskCache(true)
@@ -158,7 +158,7 @@ fun SketchesThumbnailAsyncImage(
 
 @Composable
 fun SketchesPreviewAsyncImage(
-    content: ContentDescriptor,
+    data: ContentDescriptor,
     contentDescription: String,
     modifier: Modifier = Modifier,
     zoomState: ZoomState = rememberZoomState(),
@@ -170,14 +170,14 @@ fun SketchesPreviewAsyncImage(
     var image by remember { mutableStateOf<Image?>(null, referentialEqualityPolicy()) }
     var placeholderVisible by remember { mutableStateOf(true) }
     var errorVisible by remember { mutableStateOf(false) }
-    LaunchedEffect(content, context) {
+    LaunchedEffect(data, context) {
         contentAlpha.snapTo(0F)
         imagePainter = null
         image = null
         placeholderVisible = true
         errorVisible = false
         val imageRequest = ImageRequest.Builder(context)
-            .data(content)
+            .data(data)
             .size(SizeResolver.ORIGINAL)
             .scale(Scale.FIT)
             .allowLocalDiskCache(false)
@@ -218,7 +218,7 @@ fun SketchesPreviewAsyncImage(
         contentAlignment = Alignment.Center,
     ) {
         if (placeholderVisible) {
-            MediaPreviewPlaceholder(content)
+            MediaPreviewPlaceholder(data)
         }
         val imagePainter = imagePainter
         if (imagePainter != null) {

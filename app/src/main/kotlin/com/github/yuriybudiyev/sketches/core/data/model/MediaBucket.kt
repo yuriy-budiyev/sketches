@@ -32,7 +32,7 @@ data class MediaBucket(
     val id: Long,
     val name: String,
     val size: Int,
-    val coverContent: ContentDescriptor,
+    val coverData: ContentDescriptor,
     val coverDateAdded: LocalDateTime,
     val isHidden: Boolean,
 )

@@ -158,10 +158,10 @@ sealed interface SketchesMediaState {
 
     fun seek(position: Long)
 
-    val content: ContentDescriptor?
+    val data: ContentDescriptor?
 
     fun open(
-        content: ContentDescriptor,
+        data: ContentDescriptor,
         position: Long = 0L,
         playWhenReady: Boolean = false,
         volumeEnabled: Boolean = false,
@@ -522,11 +522,11 @@ private class SketchesMediaStateImpl @RememberInComposition constructor(
         positionPeriodicUpdateJob = null
     }
 
-    override var content: ContentDescriptor? by mutableStateOf(null)
+    override var data: ContentDescriptor? by mutableStateOf(null)
         private set
 
     override fun open(
-        content: ContentDescriptor,
+        data: ContentDescriptor,
         position: Long,
         playWhenReady: Boolean,
         volumeEnabled: Boolean,
@@ -538,10 +538,10 @@ private class SketchesMediaStateImpl @RememberInComposition constructor(
         }
         player.withCheck(Player.COMMAND_CHANGE_MEDIA_ITEMS) {
             setMediaItem(
-                MediaItem.fromUri(content.uri),
+                MediaItem.fromUri(data.uri),
                 position,
             )
-            this@SketchesMediaStateImpl.content = content
+            this@SketchesMediaStateImpl.data = data
         }
         player.withCheck(Player.COMMAND_PREPARE) {
             prepare()
@@ -571,7 +571,7 @@ private class SketchesMediaStateImpl @RememberInComposition constructor(
     }
 
     private fun releasePlayer() {
-        content = null
+        data = null
         stopPositionPeriodicUpdate()
         player.removeListener(this)
         player.withCheck(Player.COMMAND_RELEASE) {
@@ -607,7 +607,7 @@ private data class SketchesMediaStateConfig(
     val isVolumeEnabled: Boolean,
     val isRepeatEnabled: Boolean,
     val position: Long,
-    val content: ContentDescriptor?,
+    val data: ContentDescriptor?,
     val isPlayedAtLeastOnce: Boolean,
 ): Parcelable
 
@@ -621,9 +621,10 @@ private class SketchesMediaStateImplSaver(
             context,
             coroutineScope,
         ).apply {
-            if (value.content != null) {
+            val valueData = value.data
+            if (valueData != null) {
                 open(
-                    content = value.content,
+                    data = valueData,
                     position = value.position,
                     playWhenReady = value.isPlaying,
                     volumeEnabled = value.isVolumeEnabled,
@@ -651,7 +652,7 @@ private class SketchesMediaStateImplSaver(
             isVolumeEnabled = value.isVolumeEnabled,
             isRepeatEnabled = value.isRepeatEnabled,
             position = value.position,
-            content = value.content,
+            data = value.data,
             isPlayedAtLeastOnce = value.isPlayedAtLeastOnce,
         )
 }

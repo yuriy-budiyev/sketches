@@ -189,7 +189,7 @@ fun SketchesMediaFilesGrid(
             val file by rememberUpdatedState(files[index])
             val fileSelected by remember { computedStateOf { selectedFiles.contains(file.id) } }
             MediaFileItem(
-                content = file.content,
+                data = file.data,
                 mediaType = file.mediaType,
                 isSelected = fileSelected,
                 onLongClick = {
@@ -280,7 +280,7 @@ fun SketchesGroupingByMonthMediaFilesGrid(
                     val file by rememberUpdatedState(files[index + groupOffset])
                     val fileSelected by remember { computedStateOf { selectedFiles.contains(file.id) } }
                     MediaFileItem(
-                        content = file.content,
+                        data = file.data,
                         mediaType = file.mediaType,
                         isSelected = fileSelected,
                         onLongClick = {
@@ -343,7 +343,7 @@ fun SketchesMediaBucketsGrid(
             MediaBucketItem(
                 name = bucket.name,
                 size = bucket.size,
-                coverContent = bucket.coverContent,
+                coverData = bucket.coverData,
                 isHidden = bucket.isHidden,
                 isSelected = bucketSelected,
                 onLongClick = {
@@ -419,7 +419,7 @@ private fun DateItem(
 
 @Composable
 private fun MediaFileItem(
-    content: ContentDescriptor,
+    data: ContentDescriptor,
     mediaType: MediaType,
     isSelected: Boolean,
     onLongClick: () -> Unit,
@@ -447,7 +447,7 @@ private fun MediaFileItem(
             ),
     ) {
         SketchesThumbnailAsyncImage(
-            content = content,
+            data = data,
             contentDescription = stringResource(
                 id = when (mediaType) {
                     MediaType.Image -> R.string.image
@@ -473,7 +473,7 @@ private fun MediaFileItem(
 private fun MediaBucketItem(
     name: String,
     size: Int,
-    coverContent: ContentDescriptor,
+    coverData: ContentDescriptor,
     isHidden: Boolean,
     isSelected: Boolean,
     onLongClick: () -> Unit,
@@ -506,7 +506,7 @@ private fun MediaBucketItem(
                 .clipToBounds(),
         ) {
             SketchesThumbnailAsyncImage(
-                content = coverContent,
+                data = coverData,
                 contentDescription = stringResource(R.string.bucket_cover),
                 modifier = Modifier.matchParentSize(),
             )

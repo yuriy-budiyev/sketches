@@ -384,7 +384,7 @@ class MediaRepositoryImpl @Inject constructor(
                         width = width,
                         height = height,
                         size = cursor.getLongOrDefault(sizeColumn) { 0L },
-                        content = ContentDescriptor(
+                        data = ContentDescriptor(
                             uri = ContentUris.withAppendedId(contentUri, id).toString(),
                             version = cursor.getLong(versionColumn),
                         ),
@@ -419,7 +419,7 @@ class MediaRepositoryImpl @Inject constructor(
                             height = entity.height,
                             size = entity.size,
                             bookmark = bookmarks[entity.id],
-                            content = entity.content,
+                            data = entity.data,
                         )
                     },
                 )
@@ -465,7 +465,7 @@ class MediaRepositoryImpl @Inject constructor(
                         MediaBucketInfo(
                             id = bucketId,
                             name = entity.bucketName,
-                            coverContent = entity.content,
+                            coverData = entity.data,
                             coverDateAdded = entity.dateAdded,
                             size = 0,
                         )
@@ -480,7 +480,7 @@ class MediaRepositoryImpl @Inject constructor(
                             id = bucketId,
                             name = bucketInfo.name,
                             size = bucketInfo.size,
-                            coverContent = bucketInfo.coverContent,
+                            coverData = bucketInfo.coverData,
                             coverDateAdded = bucketInfo.coverDateAdded,
                             isHidden = hiddenBuckets.contains(bucketId),
                         ),
@@ -657,13 +657,13 @@ class MediaRepositoryImpl @Inject constructor(
         val width: Int,
         val height: Int,
         val size: Long,
-        val content: ContentDescriptor,
+        val data: ContentDescriptor,
     )
 
     private data class MediaBucketInfo(
         val id: Long,
         val name: String,
-        val coverContent: ContentDescriptor,
+        val coverData: ContentDescriptor,
         val coverDateAdded: LocalDateTime,
         var size: Int,
     )

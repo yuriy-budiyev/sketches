@@ -153,7 +153,7 @@ fun SketchesMediaDisplay(
         )
         if (placeholderVisible) {
             MediaPreviewPlaceholder(
-                content = state.content,
+                data = state.data,
                 modifier = Modifier.align(Alignment.Center),
             )
         }
