@@ -36,9 +36,5 @@ object LocalDateTimeConverter {
 
     @ColumnTypeConverter
     fun convertTimestampToLocalDateTime(value: Long): LocalDateTime =
-        LocalDateTime.ofEpochSecond(
-            value,
-            0,
-            ZoneOffset.UTC,
-        )
+        LocalDateTime.ofEpochSecond(value, 0, ZoneOffset.UTC)
 }
