@@ -27,6 +27,7 @@ package com.github.yuriybudiyev.sketches.core.ui.components.media
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -39,11 +40,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.draw.paint
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -51,6 +54,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
 import coil3.BitmapImage
 import coil3.Image
 import coil3.compose.asPainter
@@ -70,6 +74,7 @@ import com.github.yuriybudiyev.sketches.core.ui.components.SketchesZoomableBox
 import com.github.yuriybudiyev.sketches.core.ui.components.ZoomState
 import com.github.yuriybudiyev.sketches.core.ui.components.media.common.MediaPreviewPlaceholder
 import com.github.yuriybudiyev.sketches.core.ui.components.rememberZoomState
+import com.github.yuriybudiyev.sketches.core.ui.dimens.LocalDimens
 import com.github.yuriybudiyev.sketches.core.ui.graphics.solidColorBackground
 import com.github.yuriybudiyev.sketches.core.ui.graphics.withHighTransparency
 
@@ -160,13 +165,13 @@ fun SketchesPreviewAsyncImage(
     onTap: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
-    val imageAlpha = remember { Animatable(0F).apply { updateBounds(0F, 1F) } }
+    val contentAlpha = remember { Animatable(0F).apply { updateBounds(0F, 1F) } }
     var imagePainter by remember { mutableStateOf<Painter?>(null, referentialEqualityPolicy()) }
     var image by remember { mutableStateOf<Image?>(null, referentialEqualityPolicy()) }
     var placeholderVisible by remember { mutableStateOf(true) }
     var errorVisible by remember { mutableStateOf(false) }
     LaunchedEffect(content, context) {
-        imageAlpha.snapTo(0F)
+        contentAlpha.snapTo(0F)
         imagePainter = null
         image = null
         placeholderVisible = true
@@ -183,12 +188,12 @@ fun SketchesPreviewAsyncImage(
                 val resultImage = imageResult.image
                 image = resultImage
                 imagePainter = resultImage.asPainter(context, FilterQuality.High)
-                imageAlpha.animateTo(1F, defaultAnimationSpec())
+                contentAlpha.animateTo(1F, defaultAnimationSpec())
                 placeholderVisible = false
             }
             is ErrorResult -> {
                 errorVisible = true
-                placeholderVisible = false
+                contentAlpha.animateTo(1F, defaultAnimationSpec())
             }
         }
     }
@@ -220,7 +225,7 @@ fun SketchesPreviewAsyncImage(
             SketchesZoomableBox(
                 modifier = Modifier
                     .graphicsLayer {
-                        alpha = imageAlpha.value
+                        alpha = contentAlpha.value
                     }
                     .matchParentSize(),
                 zoomState = zoomState,
@@ -247,11 +252,26 @@ fun SketchesPreviewAsyncImage(
             }
         }
         if (errorVisible) {
-            Icon(
-                painter = painterResource(R.drawable.ic_image_error),
-                contentDescription = contentDescription,
-                tint = MaterialTheme.colorScheme.onBackground,
-            )
+            Box(
+                modifier = Modifier
+                    .graphicsLayer {
+                        alpha = contentAlpha.value
+                    }
+                    .padding(24.dp)
+                    .dropShadow(
+                        shape = MaterialTheme.shapes.small,
+                        shadow = Shadow(
+                            radius = LocalDimens.current.errorShadowBlurRadius,
+                            color = MaterialTheme.colorScheme.background.withHighTransparency(),
+                        ),
+                    ),
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_image_error),
+                    contentDescription = contentDescription,
+                    tint = MaterialTheme.colorScheme.onBackground,
+                )
+            }
         }
     }
 }

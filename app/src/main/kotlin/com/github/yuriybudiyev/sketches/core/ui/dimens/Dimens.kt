@@ -49,6 +49,7 @@ interface Dimens {
     val mediaBarItemSpacing: Dp
     val mediaBarVideoIconPadding: Dp
     val placeholderBlurRadius: Dp
+    val errorShadowBlurRadius: Dp
     val shadowBlurRadius: Dp
     val actionButtonSize: Dp
 }
@@ -78,6 +79,7 @@ private data object DefaultDimens: Dimens {
     override val mediaBarItemSpacing: Dp = 1.dp
     override val mediaBarVideoIconPadding: Dp = 2.dp
     override val placeholderBlurRadius: Dp = 8.dp
+    override val errorShadowBlurRadius: Dp = 8.dp
     override val shadowBlurRadius: Dp = 4.dp
     override val actionButtonSize: Dp = 48.dp
 }
