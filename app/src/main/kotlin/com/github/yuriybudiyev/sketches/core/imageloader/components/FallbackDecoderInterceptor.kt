@@ -22,7 +22,7 @@
  * SOFTWARE.
  */
 
-package com.github.yuriybudiyev.sketches.core.imageloader.decoder
+package com.github.yuriybudiyev.sketches.core.imageloader.components
 
 import coil3.decode.Decoder
 import coil3.intercept.Interceptor

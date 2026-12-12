@@ -54,7 +54,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import coil3.BitmapImage
 import coil3.compose.asPainter
-import com.github.yuriybudiyev.sketches.core.imageloader.cache.imageMemoryCache
+import com.github.yuriybudiyev.sketches.core.imageloader.components.cache.imageMemoryCache
 import com.github.yuriybudiyev.sketches.core.media.createBlurredBitmap
 import com.github.yuriybudiyev.sketches.core.ui.dimens.LocalDimens
 

@@ -50,9 +50,10 @@ import coil3.request.maxBitmapSize
 import coil3.serviceLoaderEnabled
 import coil3.svg.SvgDecoder
 import coil3.video.VideoFrameDecoder
-import com.github.yuriybudiyev.sketches.core.imageloader.cache.LocalCacheInterceptor
-import com.github.yuriybudiyev.sketches.core.imageloader.cache.imageMemoryCache
-import com.github.yuriybudiyev.sketches.core.imageloader.decoder.FallbackDecoderInterceptor
+import com.github.yuriybudiyev.sketches.core.imageloader.components.FallbackDecoderInterceptor
+import com.github.yuriybudiyev.sketches.core.imageloader.components.MediaContentDescriptorMapper
+import com.github.yuriybudiyev.sketches.core.imageloader.components.cache.LocalCacheInterceptor
+import com.github.yuriybudiyev.sketches.core.imageloader.components.cache.imageMemoryCache
 import com.github.yuriybudiyev.sketches.core.imageloader.executor.ImageLoaderExecutor
 import com.github.yuriybudiyev.sketches.core.platform.memory.getMaxBitmapSize
 import okio.Path.Companion.toPath
@@ -106,6 +107,7 @@ object ImageLoaderModule {
                             .build(),
                     ),
                 )
+                add(MediaContentDescriptorMapper())
             }
             .build()
     }

@@ -22,7 +22,7 @@
  * SOFTWARE.
  */
 
-package com.github.yuriybudiyev.sketches.core.imageloader.cache
+package com.github.yuriybudiyev.sketches.core.imageloader.components.cache
 
 import kotlin.math.max
 import android.content.ComponentCallbacks2

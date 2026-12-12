@@ -69,6 +69,7 @@ import com.github.yuriybudiyev.sketches.core.data.entity.BookmarkEntity
 import com.github.yuriybudiyev.sketches.core.data.entity.HiddenBucketEntity
 import com.github.yuriybudiyev.sketches.core.data.model.Bookmark
 import com.github.yuriybudiyev.sketches.core.data.model.MediaBucket
+import com.github.yuriybudiyev.sketches.core.data.model.MediaContentDescriptor
 import com.github.yuriybudiyev.sketches.core.data.model.MediaFile
 import com.github.yuriybudiyev.sketches.core.data.model.MediaType
 import com.github.yuriybudiyev.sketches.core.platform.content.MediaStoreBatchSize
@@ -213,54 +214,78 @@ class MediaRepositoryImpl @Inject constructor(
 
     private fun queryMedia(mediaType: MediaType): List<MediaEntity> {
         val contentUri = mediaType.getContentUri()
-        val projection = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            arrayOf(
-                MediaStore.MediaColumns._ID,
-                MediaStore.MediaColumns.BUCKET_ID,
-                MediaStore.MediaColumns.DISPLAY_NAME,
-                MediaStore.MediaColumns.BUCKET_DISPLAY_NAME,
-                MediaStore.MediaColumns.DATE_ADDED,
-                MediaStore.MediaColumns.DATE_TAKEN,
-                MediaStore.MediaColumns.MIME_TYPE,
-                MediaStore.MediaColumns.WIDTH,
-                MediaStore.MediaColumns.HEIGHT,
-                MediaStore.MediaColumns.SIZE,
-                MediaStore.MediaColumns.RELATIVE_PATH,
-                MediaStore.MediaColumns.ORIENTATION,
-                MediaStore.MediaColumns.DURATION,
-            )
-        } else {
-            when (mediaType) {
-                MediaType.Image ->
-                    arrayOf(
-                        MediaStore.MediaColumns._ID,
-                        MediaStore.MediaColumns.BUCKET_ID,
-                        MediaStore.MediaColumns.DISPLAY_NAME,
-                        MediaStore.MediaColumns.BUCKET_DISPLAY_NAME,
-                        MediaStore.MediaColumns.DATE_ADDED,
-                        MediaStore.MediaColumns.DATE_TAKEN,
-                        MediaStore.MediaColumns.MIME_TYPE,
-                        MediaStore.MediaColumns.WIDTH,
-                        MediaStore.MediaColumns.HEIGHT,
-                        MediaStore.MediaColumns.SIZE,
-                        MediaStore.MediaColumns.DATA,
-                        MediaStore.MediaColumns.ORIENTATION,
-                    )
-                MediaType.Video ->
-                    arrayOf(
-                        MediaStore.MediaColumns._ID,
-                        MediaStore.MediaColumns.BUCKET_ID,
-                        MediaStore.MediaColumns.DISPLAY_NAME,
-                        MediaStore.MediaColumns.BUCKET_DISPLAY_NAME,
-                        MediaStore.MediaColumns.DATE_ADDED,
-                        MediaStore.MediaColumns.DATE_TAKEN,
-                        MediaStore.MediaColumns.MIME_TYPE,
-                        MediaStore.MediaColumns.WIDTH,
-                        MediaStore.MediaColumns.HEIGHT,
-                        MediaStore.MediaColumns.SIZE,
-                        MediaStore.MediaColumns.DATA,
-                        MediaStore.MediaColumns.DURATION,
-                    )
+        val projection = when {
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.R -> {
+                arrayOf(
+                    MediaStore.MediaColumns._ID,
+                    MediaStore.MediaColumns.BUCKET_ID,
+                    MediaStore.MediaColumns.DISPLAY_NAME,
+                    MediaStore.MediaColumns.BUCKET_DISPLAY_NAME,
+                    MediaStore.MediaColumns.DATE_ADDED,
+                    MediaStore.MediaColumns.DATE_TAKEN,
+                    MediaStore.MediaColumns.MIME_TYPE,
+                    MediaStore.MediaColumns.WIDTH,
+                    MediaStore.MediaColumns.HEIGHT,
+                    MediaStore.MediaColumns.SIZE,
+                    MediaStore.MediaColumns.RELATIVE_PATH,
+                    MediaStore.MediaColumns.ORIENTATION,
+                    MediaStore.MediaColumns.DURATION,
+                    MediaStore.MediaColumns.GENERATION_MODIFIED,
+                )
+            }
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q -> {
+                arrayOf(
+                    MediaStore.MediaColumns._ID,
+                    MediaStore.MediaColumns.BUCKET_ID,
+                    MediaStore.MediaColumns.DISPLAY_NAME,
+                    MediaStore.MediaColumns.BUCKET_DISPLAY_NAME,
+                    MediaStore.MediaColumns.DATE_ADDED,
+                    MediaStore.MediaColumns.DATE_MODIFIED,
+                    MediaStore.MediaColumns.DATE_TAKEN,
+                    MediaStore.MediaColumns.MIME_TYPE,
+                    MediaStore.MediaColumns.WIDTH,
+                    MediaStore.MediaColumns.HEIGHT,
+                    MediaStore.MediaColumns.SIZE,
+                    MediaStore.MediaColumns.RELATIVE_PATH,
+                    MediaStore.MediaColumns.ORIENTATION,
+                    MediaStore.MediaColumns.DURATION,
+                )
+            }
+            else -> {
+                when (mediaType) {
+                    MediaType.Image ->
+                        arrayOf(
+                            MediaStore.MediaColumns._ID,
+                            MediaStore.MediaColumns.BUCKET_ID,
+                            MediaStore.MediaColumns.DISPLAY_NAME,
+                            MediaStore.MediaColumns.BUCKET_DISPLAY_NAME,
+                            MediaStore.MediaColumns.DATE_ADDED,
+                            MediaStore.MediaColumns.DATE_MODIFIED,
+                            MediaStore.MediaColumns.DATE_TAKEN,
+                            MediaStore.MediaColumns.MIME_TYPE,
+                            MediaStore.MediaColumns.WIDTH,
+                            MediaStore.MediaColumns.HEIGHT,
+                            MediaStore.MediaColumns.SIZE,
+                            MediaStore.MediaColumns.DATA,
+                            MediaStore.MediaColumns.ORIENTATION,
+                        )
+                    MediaType.Video ->
+                        arrayOf(
+                            MediaStore.MediaColumns._ID,
+                            MediaStore.MediaColumns.BUCKET_ID,
+                            MediaStore.MediaColumns.DISPLAY_NAME,
+                            MediaStore.MediaColumns.BUCKET_DISPLAY_NAME,
+                            MediaStore.MediaColumns.DATE_ADDED,
+                            MediaStore.MediaColumns.DATE_MODIFIED,
+                            MediaStore.MediaColumns.DATE_TAKEN,
+                            MediaStore.MediaColumns.MIME_TYPE,
+                            MediaStore.MediaColumns.WIDTH,
+                            MediaStore.MediaColumns.HEIGHT,
+                            MediaStore.MediaColumns.SIZE,
+                            MediaStore.MediaColumns.DATA,
+                            MediaStore.MediaColumns.DURATION,
+                        )
+                }
             }
         }
         val cursor = appContext.contentResolver.query(contentUri, projection, null, null, null)
@@ -296,6 +321,11 @@ class MediaRepositoryImpl @Inject constructor(
                         durationColumn = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns.DURATION)
                     }
                 }
+            }
+            val versionColumn = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                cursor.getColumnIndexOrThrow(MediaStore.MediaColumns.GENERATION_MODIFIED)
+            } else {
+                cursor.getColumnIndexOrThrow(MediaStore.MediaColumns.DATE_MODIFIED)
             }
             while (cursor.moveToNext()) {
                 val id = cursor.getLong(idColumn)
@@ -354,7 +384,10 @@ class MediaRepositoryImpl @Inject constructor(
                         width = width,
                         height = height,
                         size = cursor.getLongOrDefault(sizeColumn) { 0L },
-                        uri = ContentUris.withAppendedId(contentUri, id).toString(),
+                        content = MediaContentDescriptor(
+                            uri = ContentUris.withAppendedId(contentUri, id).toString(),
+                            version = cursor.getLong(versionColumn),
+                        ),
                     ),
                 )
             }
@@ -386,7 +419,7 @@ class MediaRepositoryImpl @Inject constructor(
                             height = entity.height,
                             size = entity.size,
                             bookmark = bookmarks[entity.id],
-                            uri = entity.uri,
+                            uri = entity.content.uri,
                         )
                     },
                 )
@@ -428,14 +461,12 @@ class MediaRepositoryImpl @Inject constructor(
                 val bucketsInfo = newLinkedHashMap<Long, MediaBucketInfo>(entities.size)
                 for (entity in entities) {
                     val bucketId = entity.bucketId
-                    val coverUri = entity.uri
-                    val coverDateAdded = entity.dateAdded
                     val bucketInfo = bucketsInfo.getOrPut(bucketId) {
                         MediaBucketInfo(
                             id = bucketId,
                             name = entity.bucketName,
-                            coverUri = coverUri,
-                            coverDateAdded = coverDateAdded,
+                            coverContent = entity.content,
+                            coverDateAdded = entity.dateAdded,
                             size = 0,
                         )
                     }
@@ -449,7 +480,7 @@ class MediaRepositoryImpl @Inject constructor(
                             id = bucketId,
                             name = bucketInfo.name,
                             size = bucketInfo.size,
-                            coverUri = bucketInfo.coverUri,
+                            coverUri = bucketInfo.coverContent.uri,
                             coverDateAdded = bucketInfo.coverDateAdded,
                             isHidden = hiddenBuckets.contains(bucketId),
                         ),
@@ -626,13 +657,13 @@ class MediaRepositoryImpl @Inject constructor(
         val width: Int,
         val height: Int,
         val size: Long,
-        val uri: String,
+        val content: MediaContentDescriptor,
     )
 
     private data class MediaBucketInfo(
         val id: Long,
         val name: String,
-        val coverUri: String,
+        val coverContent: MediaContentDescriptor,
         val coverDateAdded: LocalDateTime,
         var size: Int,
     )

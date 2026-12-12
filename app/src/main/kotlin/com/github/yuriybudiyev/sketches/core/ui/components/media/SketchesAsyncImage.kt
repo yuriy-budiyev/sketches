@@ -62,7 +62,7 @@ import coil3.request.SuccessResult
 import coil3.size.Scale
 import coil3.size.SizeResolver
 import com.github.yuriybudiyev.sketches.R
-import com.github.yuriybudiyev.sketches.core.imageloader.cache.allowLocalDiskCache
+import com.github.yuriybudiyev.sketches.core.imageloader.components.cache.allowLocalDiskCache
 import com.github.yuriybudiyev.sketches.core.ui.animation.defaultAnimationSpec
 import com.github.yuriybudiyev.sketches.core.ui.components.SketchesZoomableBox
 import com.github.yuriybudiyev.sketches.core.ui.components.ZoomState
