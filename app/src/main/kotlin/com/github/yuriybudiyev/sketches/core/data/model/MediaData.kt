@@ -37,17 +37,14 @@ class MediaData(
 ): Parcelable {
 
     @IgnoredOnParcel
-    private val hash: Int
+    private val uid: String = "$uri/$version"
 
     @IgnoredOnParcel
-    private val uid: String
-
-    init {
-        var hash = 17
-        hash = 31 * hash + uri.hashCode()
-        hash = 31 * hash + version.hashCode()
-        this.hash = hash
-        this.uid = "$uri/$version"
+    private val hash: Int = run {
+        var result = 17
+        result = 31 * result + uri.hashCode()
+        result = 31 * result + version.hashCode()
+        return@run result
     }
 
     override fun equals(other: Any?): Boolean =
