@@ -128,7 +128,7 @@ fun SketchesThumbnailAsyncImage(
         Box(
             modifier = Modifier
                 .matchParentSize()
-                .solidColorBackground(colorScheme.onBackground.withHighTransparency()),
+                .solidColorBackground(colorScheme.surfaceContainerLowest),
         )
         val imagePainter = imagePainter
         if (imagePainter != null) {
