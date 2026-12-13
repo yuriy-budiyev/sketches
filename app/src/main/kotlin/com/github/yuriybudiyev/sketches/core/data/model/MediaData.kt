@@ -37,9 +37,6 @@ class MediaData(
 ): Parcelable {
 
     @IgnoredOnParcel
-    private val uid: String = "$uri/$version"
-
-    @IgnoredOnParcel
     private val hash: Int = run {
         var result = 17
         result = 31 * result + uri.hashCode()
@@ -61,5 +58,5 @@ class MediaData(
         hash
 
     override fun toString(): String =
-        uid
+        "MediaData(uri='$uri', version=$version)"
 }

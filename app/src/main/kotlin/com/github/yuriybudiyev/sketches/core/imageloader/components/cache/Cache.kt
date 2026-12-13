@@ -67,12 +67,13 @@ class LocalCacheInterceptor(
             return chain.proceed()
         }
         val data = request.data as? MediaData ?: return chain.proceed()
-        val uri = data.uri
-        val colonIndex = uri.indexOf(':')
+        val dataUri = data.uri
+        val dataVersion = data.version
+        val colonIndex = dataUri.indexOf(':')
         if (colonIndex < 1) {
             return chain.proceed()
         }
-        val scheme = uri.substring(startIndex = 0, endIndex = colonIndex)
+        val scheme = dataUri.substring(startIndex = 0, endIndex = colonIndex)
         if (scheme != "content" && scheme != "file") {
             return chain.proceed()
         }
@@ -100,40 +101,55 @@ class LocalCacheInterceptor(
                 )
             }
         }
-        diskCache.openSnapshot(data.toString())?.use { snapshot ->
-            val sampled = diskCache.fileSystem.read(snapshot.metadata) {
+        diskCache.openSnapshot(dataUri)?.use { snapshot ->
+            val sampled: Boolean
+            val version: Long
+            diskCache.fileSystem.read(snapshot.metadata) {
                 val lines = readString(Charsets.UTF_8).lines()
-                var sampled = true
-                if (lines.size >= 4) {
+                val linesSize = lines.size
+                var sampledValue = true
+                if (linesSize >= 4) {
                     val sampledLine = lines[3]
                     if (sampledLine.isNotEmpty()) {
-                        sampled = sampledLine.toBoolean()
+                        sampledValue = sampledLine.toBoolean()
                     }
                 }
-                return@read sampled
+                sampled = sampledValue
+                var versionValue = Long.MIN_VALUE
+                if (linesSize >= 5) {
+                    val versionLine = lines[4]
+                    if (versionLine.isNotEmpty()) {
+                        versionValue = versionLine.toLong()
+                    }
+                }
+                version = versionValue
             }
-            val bitmap = diskCache.fileSystem.read(snapshot.data) {
-                val options = BitmapFactory.Options()
-                options.inJustDecodeBounds = true
-                BitmapFactory.decodeStream(peek().inputStream(), null, options)
-                val outWidth = options.outWidth
-                val outHeight = options.outHeight
-                if (sampled && !checkSizeFits(outWidth, outHeight, requiredSize)) {
-                    return@read null
-                }
-                options.inJustDecodeBounds = false
-                options.inMutable = false
-                options.inPreferredConfig =
-                    if (hardwareBitmapsAllowed) {
-                        Bitmap.Config.HARDWARE
-                    } else {
-                        if (options.outConfig == Bitmap.Config.RGBA_F16) {
-                            Bitmap.Config.RGBA_F16
-                        } else {
-                            Bitmap.Config.ARGB_8888
-                        }
+            val bitmap = if (version == dataVersion) {
+                diskCache.fileSystem.read(snapshot.data) {
+                    val options = BitmapFactory.Options()
+                    options.inJustDecodeBounds = true
+                    BitmapFactory.decodeStream(peek().inputStream(), null, options)
+                    val outWidth = options.outWidth
+                    val outHeight = options.outHeight
+                    if (sampled && !checkSizeFits(outWidth, outHeight, requiredSize)) {
+                        return@read null
                     }
-                return@read BitmapFactory.decodeStream(inputStream(), null, options)
+                    options.inJustDecodeBounds = false
+                    options.inMutable = false
+                    options.inPreferredConfig =
+                        if (hardwareBitmapsAllowed) {
+                            Bitmap.Config.HARDWARE
+                        } else {
+                            if (options.outConfig == Bitmap.Config.RGBA_F16) {
+                                Bitmap.Config.RGBA_F16
+                            } else {
+                                Bitmap.Config.ARGB_8888
+                            }
+                        }
+                    return@read BitmapFactory.decodeStream(inputStream(), null, options)
+                }
+            } else {
+                null
             }
             if (bitmap != null) {
                 val diskImage = bitmap.asImage(shareable = !bitmap.isMutable)
@@ -156,12 +172,13 @@ class LocalCacheInterceptor(
             val width = bitmap.width
             val height = bitmap.height
             val sampled = result.isSampled
-            diskCache.openEditor(data.toString())?.let { editor ->
+            diskCache.openEditor(dataUri)?.let { editor ->
                 diskCache.fileSystem.write(editor.metadata, mustCreate = false) {
-                    writeUtf8("$uri\n")
+                    writeUtf8("$dataUri\n")
                     writeUtf8("$width\n")
                     writeUtf8("$height\n")
                     writeUtf8("$sampled\n")
+                    writeUtf8("$dataVersion\n")
                 }
                 diskCache.fileSystem.write(editor.data, mustCreate = false) {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
