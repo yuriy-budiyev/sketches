@@ -70,10 +70,10 @@ class DefaultLazyLayoutCacheWindow: LazyLayoutCacheWindow {
         get() = true
 
     override fun Density.calculateAheadWindow(viewport: Int): Int =
-        viewport / 8
+        viewport / 4
 
     override fun Density.calculateBehindWindow(viewport: Int): Int =
-        viewport / 8
+        viewport / 4
 
     override fun equals(other: Any?): Boolean =
         other === this || other is DefaultLazyLayoutCacheWindow
