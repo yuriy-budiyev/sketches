@@ -24,39 +24,13 @@
 
 package com.github.yuriybudiyev.sketches.core.data.model
 
-import kotlinx.parcelize.IgnoredOnParcel
 import kotlinx.parcelize.Parcelize
 import android.os.Parcelable
 import androidx.compose.runtime.Immutable
 
 @Immutable
 @Parcelize
-class MediaData(
+data class MediaData(
     val uri: String,
     val version: Long,
-): Parcelable {
-
-    @IgnoredOnParcel
-    private val hash: Int = run {
-        var result = 17
-        result = 31 * result + uri.hashCode()
-        result = 31 * result + version.hashCode()
-        return@run result
-    }
-
-    override fun equals(other: Any?): Boolean =
-        when {
-            other === this -> true
-            other is MediaData ->
-                other.hash == this.hash &&
-                    other.uri == this.uri &&
-                    other.version == this.version
-            else -> false
-        }
-
-    override fun hashCode(): Int =
-        hash
-
-    override fun toString(): String =
-        "MediaData(uri='$uri', version=$version)"
-}
+): Parcelable
