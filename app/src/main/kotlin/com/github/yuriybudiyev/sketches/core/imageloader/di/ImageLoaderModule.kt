@@ -92,12 +92,12 @@ object ImageLoaderModule {
                     add(GifDecoder.Factory())
                 }
                 val bitmapDecoderSemaphore = Semaphore(availableProcessors)
+                val bitmapFactoryDecoderFactory = BitmapFactoryDecoder.Factory(bitmapDecoderSemaphore)
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                     add(StaticImageDecoder.Factory(bitmapDecoderSemaphore))
+                    add(FallbackDecoderInterceptor(bitmapFactoryDecoderFactory))
                 }
-                val bitmapFactoryDecoderFactory = BitmapFactoryDecoder.Factory(bitmapDecoderSemaphore)
                 add(bitmapFactoryDecoderFactory)
-                add(FallbackDecoderInterceptor(bitmapFactoryDecoderFactory))
                 add(
                     LocalCacheInterceptor(
                         memoryCache = context.imageMemoryCache,

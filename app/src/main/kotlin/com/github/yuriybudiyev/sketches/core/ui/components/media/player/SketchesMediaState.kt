@@ -67,7 +67,7 @@ import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.ProgressiveMediaSource
 import com.github.yuriybudiyev.sketches.core.data.model.MediaData
-import com.github.yuriybudiyev.sketches.core.platform.memory.getMaxMediaBufferSize
+import com.github.yuriybudiyev.sketches.core.platform.memory.getMaxMediaMemory
 
 @Composable
 fun rememberSketchesMediaState(
@@ -191,7 +191,7 @@ private class SketchesMediaStateImpl @RememberInComposition constructor(
             .setLoadControl(
                 DefaultLoadControl.Builder()
                     .setBufferDurationsMs(2000, 5000, 500, 1000)
-                    .setTargetBufferBytes(context.getMaxMediaBufferSize())
+                    .setTargetBufferBytes(context.getMaxMediaMemory())
                     .setPrioritizeTimeOverSizeThresholds(false)
                     .build(),
             )

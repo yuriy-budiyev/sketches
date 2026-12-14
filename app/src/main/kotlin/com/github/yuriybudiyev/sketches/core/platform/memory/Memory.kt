@@ -32,7 +32,7 @@ import coil3.size.Size
 import com.github.yuriybudiyev.sketches.core.math.floorEven
 
 /**
- * Maximum available memory in bytes
+ * Maximum available memory in bytes.
  */
 fun Context.getMaxMemory(): Long {
     try {
@@ -46,6 +46,12 @@ fun Context.getMaxMemory(): Long {
 }
 
 /**
+ * Max memory for single large media element in bytes (15% of max memory).
+ */
+fun Context.getMaxMediaMemory(): Int =
+    floorEven((getMaxMemory().toDouble() * 0.15).toInt())
+
+/**
  * Max [android.graphics.Bitmap] size assuming most images have 32 bits per pixel,
  * allowing pixels to take 15% of max memory.
  */
@@ -53,9 +59,3 @@ fun Context.getMaxBitmapSize(): Size {
     val size = floorEven(sqrt(getMaxMemory().toDouble() * 0.0375).toInt())
     return Size(width = size, height = size)
 }
-
-/**
- * Max media buffer size for single player instance (15% of max memory).
- */
-fun Context.getMaxMediaBufferSize(): Int =
-    floorEven((getMaxMemory().toDouble() * 0.15).toInt())
