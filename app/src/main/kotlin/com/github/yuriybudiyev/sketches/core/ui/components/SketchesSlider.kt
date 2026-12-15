@@ -40,11 +40,12 @@ import androidx.compose.material3.rememberSliderState
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
-import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import com.github.yuriybudiyev.sketches.core.ui.dimens.LocalDimens
 import com.github.yuriybudiyev.sketches.core.ui.graphics.withLowTransparency
@@ -63,7 +64,6 @@ fun SketchesSlider(
     }
     val interactionSource = remember { MutableInteractionSource() }
     val trackHeight = 4.dp
-    val thumbSize = DpSize(width = 20.dp, height = 20.dp)
     val colors = SliderDefaults.colors(
         thumbColor = thumbColor,
         activeTrackColor = trackColor,
@@ -83,8 +83,8 @@ fun SketchesSlider(
         onValueChangeFinished = onValueChangeFinished,
         modifier = Modifier
             .requiredSizeIn(
-                minWidth = thumbSize.width,
-                minHeight = trackHeight,
+                minWidth = dimens.actionButtonSize,
+                minHeight = maxOf(trackHeight, dimens.actionButtonSize),
             )
             .then(modifier),
         interactionSource = interactionSource,
@@ -92,21 +92,28 @@ fun SketchesSlider(
         thumb = { _ ->
             Box(
                 modifier = Modifier
-                    .size(thumbSize)
-                    .background(
-                        color = colors.thumbColor,
-                        shape = CircleShape,
-                    )
+                    .size(dimens.actionButtonSize)
                     .hoverable(interactionSource = interactionSource)
                     .pointerHoverIcon(icon = PointerIcon.Hand)
+                    .clip(CircleShape)
                     .indication(
                         interactionSource = interactionSource,
-                        indication = ripple(
-                            bounded = false,
-                            radius = dimens.actionButtonSize / 2,
-                        ),
+                        indication = ripple(),
                     ),
-            )
+                contentAlignment = Alignment.Center,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(
+                            width = 20.dp,
+                            height = 20.dp,
+                        )
+                        .background(
+                            color = colors.thumbColor,
+                            shape = CircleShape,
+                        ),
+                )
+            }
         },
         track = { state ->
             SliderDefaults.Track(
