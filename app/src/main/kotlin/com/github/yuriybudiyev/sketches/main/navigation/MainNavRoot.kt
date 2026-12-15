@@ -516,7 +516,10 @@ private fun NavMenuItem(
         Box(
             modifier = Modifier
                 .matchParentSize()
-                .padding(start = 3.dp, end = 3.dp)
+                .padding(
+                    start = 3.dp,
+                    end = 3.dp,
+                )
                 .clipCutCircle()
                 .indication(
                     interactionSource = interactionSource,
