@@ -39,6 +39,8 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.DefaultAlpha
 import androidx.compose.ui.graphics.MeshGradientPainter
 import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
@@ -363,32 +365,63 @@ private class VerticalLinearGradientBrush(
 }
 
 @Stable
-fun Modifier.clipVertically(): Modifier =
-    graphicsLayer(shape = VerticallyBoundedShape(), clip = true)
+fun Modifier.clipCutCircle(): Modifier =
+    graphicsLayer(shape = CutCircleShape(), clip = true)
 
 @Immutable
-private class VerticallyBoundedShape: Shape {
+private class CutCircleShape: Shape {
 
     override fun createOutline(
         size: Size,
         layoutDirection: LayoutDirection,
         density: Density,
-    ): Outline =
-        Outline.Rectangle(
+    ): Outline {
+        val width = size.width
+        val height = size.height
+        val circlePath = Path()
+        if (width >= height) {
+            circlePath.addOval(
+                Rect(
+                    left = 0F,
+                    top = (height - width) / 2F,
+                    right = width,
+                    bottom = (height + width) / 2F,
+                ),
+            )
+        } else {
+            circlePath.addOval(
+                Rect(
+                    left = (width - height) / 2F,
+                    top = 0F,
+                    right = (width + height) / 2F,
+                    bottom = height,
+                ),
+            )
+        }
+        val boundsPath = Path()
+        boundsPath.addRect(
             Rect(
-                left = -Float.MAX_VALUE,
+                left = 0F,
                 top = 0F,
-                right = Float.MAX_VALUE,
-                bottom = size.height,
+                right = width,
+                bottom = height,
             ),
         )
+        return Outline.Generic(
+            Path.combine(
+                operation = PathOperation.Intersect,
+                path1 = circlePath,
+                path2 = boundsPath,
+            ),
+        )
+    }
 
     override fun equals(other: Any?): Boolean =
-        other === this || other is VerticallyBoundedShape
+        other === this || other is CutCircleShape
 
     override fun hashCode(): Int =
         1
 
     override fun toString(): String =
-        "VerticallyBoundedShape"
+        "CutCircleShape"
 }
