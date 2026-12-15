@@ -148,6 +148,7 @@ import com.github.yuriybudiyev.sketches.core.saveable.rememberSaveableSnapshotSt
 import com.github.yuriybudiyev.sketches.core.ui.animation.DefaultAnimatedVisibility
 import com.github.yuriybudiyev.sketches.core.ui.animation.defaultAnimationSpec
 import com.github.yuriybudiyev.sketches.core.ui.dimens.LocalDimens
+import com.github.yuriybudiyev.sketches.core.ui.graphics.clipVertically
 import com.github.yuriybudiyev.sketches.core.ui.graphics.solidColorBackground
 import com.github.yuriybudiyev.sketches.core.ui.graphics.verticalGradientBackground
 import com.github.yuriybudiyev.sketches.core.ui.graphics.withLowTransparency
@@ -442,15 +443,6 @@ private fun NavMenuItem(
             },
         animationSpec = defaultAnimationSpec(),
     )
-    val indicationColor by animateColorAsState(
-        targetValue =
-            if (selected) {
-                colorScheme.onPrimary
-            } else {
-                colorScheme.onBackground
-            },
-        animationSpec = defaultAnimationSpec(),
-    )
     var hintVisible by remember { mutableStateOf(false) }
     val hintAlpha by animateFloatAsState(
         targetValue = if (hintVisible) 1F else 0F,
@@ -522,6 +514,15 @@ private fun NavMenuItem(
         contentAlignment = Alignment.Center,
     ) {
         Box(
+            modifier = Modifier
+                .matchParentSize()
+                .clipVertically()
+                .indication(
+                    interactionSource = interactionSource,
+                    indication = ripple(bounded = false),
+                ),
+        )
+        Box(
             modifier = Modifier.wrapContentSize(),
             contentAlignment = Alignment.Center,
         ) {
@@ -583,11 +584,7 @@ private fun NavMenuItem(
                     .clip(CircleShape)
                     .drawBehind {
                         drawRect(color = backgroundColor)
-                    }
-                    .indication(
-                        interactionSource = interactionSource,
-                        indication = ripple(color = { indicationColor }),
-                    ),
+                    },
             )
             DefaultAnimatedVisibility(selected) {
                 Icon(

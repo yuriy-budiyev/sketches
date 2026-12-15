@@ -32,14 +32,18 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.DefaultAlpha
 import androidx.compose.ui.graphics.MeshGradientPainter
+import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.ShaderBrush
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.toArgb
@@ -47,6 +51,8 @@ import androidx.compose.ui.node.DrawModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.node.invalidateDraw
 import androidx.compose.ui.platform.InspectorInfo
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
 
 const val LowTransparencyAlpha: Float = 0.75F
 const val MediumTransparencyAlpha: Float = 0.35F
@@ -354,4 +360,35 @@ private class VerticalLinearGradientBrush(
 
     override fun toString(): String =
         "VerticalLinearGradientBrush(topColor: $topColor, bottomColor: $bottomColor, start: $start, end: $end)"
+}
+
+@Stable
+fun Modifier.clipVertically(): Modifier =
+    graphicsLayer(shape = VerticallyBoundedShape(), clip = true)
+
+@Immutable
+private class VerticallyBoundedShape: Shape {
+
+    override fun createOutline(
+        size: Size,
+        layoutDirection: LayoutDirection,
+        density: Density,
+    ): Outline =
+        Outline.Rectangle(
+            Rect(
+                left = -Float.MAX_VALUE,
+                top = 0F,
+                right = Float.MAX_VALUE,
+                bottom = size.height,
+            ),
+        )
+
+    override fun equals(other: Any?): Boolean =
+        other === this || other is VerticallyBoundedShape
+
+    override fun hashCode(): Int =
+        1
+
+    override fun toString(): String =
+        "VerticallyBoundedShape"
 }
