@@ -93,9 +93,9 @@ fun SketchesSlider(
             Box(
                 modifier = Modifier
                     .size(dimens.actionButtonSize)
+                    .clip(CircleShape)
                     .hoverable(interactionSource = interactionSource)
                     .pointerHoverIcon(icon = PointerIcon.Hand)
-                    .clip(CircleShape)
                     .indication(
                         interactionSource = interactionSource,
                         indication = ripple(),
