@@ -46,8 +46,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
@@ -55,7 +57,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.github.yuriybudiyev.sketches.R
 import com.github.yuriybudiyev.sketches.core.ui.animation.DefaultAnimatedVisibility
-import com.github.yuriybudiyev.sketches.core.ui.animation.defaultAnimationSpec
+import com.github.yuriybudiyev.sketches.core.ui.animation.slowAnimationSpec
 import com.github.yuriybudiyev.sketches.core.ui.components.HintPosition
 import com.github.yuriybudiyev.sketches.core.ui.components.SketchesActionButton
 import com.github.yuriybudiyev.sketches.core.ui.components.SketchesSlider
@@ -63,7 +65,9 @@ import com.github.yuriybudiyev.sketches.core.ui.components.SketchesZoomableBox
 import com.github.yuriybudiyev.sketches.core.ui.components.ZoomState
 import com.github.yuriybudiyev.sketches.core.ui.components.media.common.MediaPreviewPlaceholder
 import com.github.yuriybudiyev.sketches.core.ui.components.rememberZoomState
+import com.github.yuriybudiyev.sketches.core.ui.dimens.LocalDimens
 import com.github.yuriybudiyev.sketches.core.ui.graphics.solidColorBackground
+import com.github.yuriybudiyev.sketches.core.ui.graphics.withHighTransparency
 import com.github.yuriybudiyev.sketches.core.ui.graphics.withLowTransparency
 
 @Composable
@@ -130,18 +134,17 @@ fun SketchesMediaDisplay(
     backgroundColor: Color = MaterialTheme.colorScheme.background,
     indicatorColor: Color = MaterialTheme.colorScheme.onBackground,
 ) {
-    val videoAlpha = remember { Animatable(0F).apply { updateBounds(0F, 1F) } }
+    val contentAlpha = remember { Animatable(0F).apply { updateBounds(0F, 1F) } }
     var placeholderVisible by remember { mutableStateOf(true) }
     LaunchedEffect(state) {
-        videoAlpha.snapTo(0F)
+        contentAlpha.snapTo(0F)
         placeholderVisible = true
         snapshotFlow { state.isVideoSizeInitialized }.collect { initialized ->
             if (initialized) {
-                videoAlpha.animateTo(1F, defaultAnimationSpec())
+                contentAlpha.animateTo(1F, slowAnimationSpec())
                 placeholderVisible = false
             } else {
-                videoAlpha.snapTo(0F)
-                placeholderVisible = true
+                contentAlpha.animateTo(1F, slowAnimationSpec())
             }
         }
     }
@@ -160,7 +163,7 @@ fun SketchesMediaDisplay(
         SketchesZoomableBox(
             modifier = Modifier
                 .graphicsLayer {
-                    alpha = videoAlpha.value
+                    alpha = contentAlpha.value
                 }
                 .matchParentSize(),
             zoomState = zoomState,
@@ -181,12 +184,26 @@ fun SketchesMediaDisplay(
             )
         }
         if (!state.isVideoSizeInitialized && state.isPlaybackError) {
-            Icon(
-                painter = painterResource(R.drawable.ic_image_error),
-                contentDescription = stringResource(R.string.image_error),
-                modifier = Modifier.align(Alignment.Center),
-                tint = indicatorColor,
-            )
+            Box(
+                modifier = Modifier
+                    .graphicsLayer {
+                        alpha = contentAlpha.value
+                    }
+                    .padding(24.dp)
+                    .dropShadow(
+                        shape = MaterialTheme.shapes.small,
+                        shadow = Shadow(
+                            radius = LocalDimens.current.errorShadowBlurRadius,
+                            color = MaterialTheme.colorScheme.background.withHighTransparency(),
+                        ),
+                    ),
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_image_error),
+                    contentDescription = stringResource(R.string.image_error),
+                    tint = indicatorColor,
+                )
+            }
         }
     }
 }

@@ -74,7 +74,7 @@ import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.util.fastAny
 import androidx.compose.ui.util.fastCoerceIn
 import androidx.compose.ui.util.fastForEach
-import com.github.yuriybudiyev.sketches.core.ui.animation.defaultAnimationSpec
+import com.github.yuriybudiyev.sketches.core.ui.animation.slowAnimationSpec
 
 @Composable
 fun rememberZoomState(): ZoomState =
@@ -172,22 +172,13 @@ fun SketchesZoomableBox(
         ) { newScale, newOffsetX, newOffsetY ->
             if (animate) {
                 val scaleJob = launch {
-                    currentScale.animateTo(
-                        newScale,
-                        defaultAnimationSpec(),
-                    )
+                    currentScale.animateTo(newScale, slowAnimationSpec())
                 }
                 val offsetXJob = launch {
-                    currentOffsetX.animateTo(
-                        newOffsetX,
-                        defaultAnimationSpec(),
-                    )
+                    currentOffsetX.animateTo(newOffsetX, slowAnimationSpec())
                 }
                 val offsetYJob = launch {
-                    currentOffsetY.animateTo(
-                        newOffsetY,
-                        defaultAnimationSpec(),
-                    )
+                    currentOffsetY.animateTo(newOffsetY, slowAnimationSpec())
                 }
                 scaleJob.join()
                 offsetXJob.join()

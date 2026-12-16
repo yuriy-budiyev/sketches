@@ -146,7 +146,8 @@ import com.github.yuriybudiyev.sketches.core.platform.permissions.media.OnReques
 import com.github.yuriybudiyev.sketches.core.platform.systembars.LocalSystemBarsController
 import com.github.yuriybudiyev.sketches.core.saveable.rememberSaveableSnapshotStateList
 import com.github.yuriybudiyev.sketches.core.ui.animation.DefaultAnimatedVisibility
-import com.github.yuriybudiyev.sketches.core.ui.animation.defaultAnimationSpec
+import com.github.yuriybudiyev.sketches.core.ui.animation.fastAnimationSpec
+import com.github.yuriybudiyev.sketches.core.ui.animation.slowAnimationSpec
 import com.github.yuriybudiyev.sketches.core.ui.dimens.LocalDimens
 import com.github.yuriybudiyev.sketches.core.ui.graphics.clipCutCircle
 import com.github.yuriybudiyev.sketches.core.ui.graphics.solidColorBackground
@@ -339,22 +340,22 @@ fun MainNavRoot(
                     modifier = Modifier.matchParentSize(),
                     transitionSpec = {
                         ContentTransform(
-                            targetContentEnter = fadeIn(defaultAnimationSpec()),
-                            initialContentExit = fadeOut(defaultAnimationSpec()),
+                            targetContentEnter = fadeIn(slowAnimationSpec()),
+                            initialContentExit = fadeOut(slowAnimationSpec()),
                             sizeTransform = null,
                         )
                     },
                     popTransitionSpec = {
                         ContentTransform(
-                            targetContentEnter = fadeIn(defaultAnimationSpec()),
-                            initialContentExit = fadeOut(defaultAnimationSpec()),
+                            targetContentEnter = fadeIn(slowAnimationSpec()),
+                            initialContentExit = fadeOut(slowAnimationSpec()),
                             sizeTransform = null,
                         )
                     },
                     predictivePopTransitionSpec = {
                         ContentTransform(
-                            targetContentEnter = fadeIn(defaultAnimationSpec()),
-                            initialContentExit = fadeOut(defaultAnimationSpec()),
+                            targetContentEnter = fadeIn(slowAnimationSpec()),
+                            initialContentExit = fadeOut(slowAnimationSpec()),
                             sizeTransform = null,
                         )
                     },
@@ -441,12 +442,12 @@ private fun NavMenuItem(
             } else {
                 Color.Transparent
             },
-        animationSpec = defaultAnimationSpec(),
+        animationSpec = fastAnimationSpec(),
     )
     var hintVisible by remember { mutableStateOf(false) }
     val hintAlpha by animateFloatAsState(
         targetValue = if (hintVisible) 1F else 0F,
-        animationSpec = defaultAnimationSpec(),
+        animationSpec = slowAnimationSpec(),
     )
     val hintInComposition by remember { computedStateOf { hintVisible || hintAlpha > 0F } }
     var hideHintJob by remember { mutableStateOf<Job?>(null) }
@@ -590,14 +591,20 @@ private fun NavMenuItem(
                         drawRect(color = backgroundColor)
                     },
             )
-            DefaultAnimatedVisibility(selected) {
+            DefaultAnimatedVisibility(
+                visible = selected,
+                animationSpec = fastAnimationSpec(),
+            ) {
                 Icon(
                     painter = painterResource(route.selectedIconRes),
                     contentDescription = stringResource(route.titleRes),
                     tint = colorScheme.onPrimary,
                 )
             }
-            DefaultAnimatedVisibility(!selected) {
+            DefaultAnimatedVisibility(
+                visible = !selected,
+                animationSpec = fastAnimationSpec(),
+            ) {
                 Icon(
                     painter = painterResource(route.unselectedIconRes),
                     contentDescription = stringResource(route.titleRes),

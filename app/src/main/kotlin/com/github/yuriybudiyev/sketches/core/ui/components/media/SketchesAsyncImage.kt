@@ -69,7 +69,8 @@ import coil3.size.SizeResolver
 import com.github.yuriybudiyev.sketches.R
 import com.github.yuriybudiyev.sketches.core.data.model.MediaData
 import com.github.yuriybudiyev.sketches.core.imageloader.components.cache.allowLocalDiskCache
-import com.github.yuriybudiyev.sketches.core.ui.animation.defaultAnimationSpec
+import com.github.yuriybudiyev.sketches.core.ui.animation.fastAnimationSpec
+import com.github.yuriybudiyev.sketches.core.ui.animation.slowAnimationSpec
 import com.github.yuriybudiyev.sketches.core.ui.components.SketchesZoomableBox
 import com.github.yuriybudiyev.sketches.core.ui.components.ZoomState
 import com.github.yuriybudiyev.sketches.core.ui.components.media.common.MediaPreviewPlaceholder
@@ -106,7 +107,7 @@ fun SketchesThumbnailAsyncImage(
                 if (imageResult.dataSource == DataSource.MEMORY_CACHE) {
                     imageAlpha.snapTo(1F)
                 } else {
-                    imageAlpha.animateTo(1F, defaultAnimationSpec())
+                    imageAlpha.animateTo(1F, fastAnimationSpec())
                 }
             }
             is ErrorResult -> {
@@ -188,12 +189,12 @@ fun SketchesPreviewAsyncImage(
                 val resultImage = imageResult.image
                 image = resultImage
                 imagePainter = resultImage.asPainter(context, FilterQuality.High)
-                contentAlpha.animateTo(1F, defaultAnimationSpec())
+                contentAlpha.animateTo(1F, slowAnimationSpec())
                 placeholderVisible = false
             }
             is ErrorResult -> {
                 errorVisible = true
-                contentAlpha.animateTo(1F, defaultAnimationSpec())
+                contentAlpha.animateTo(1F, slowAnimationSpec())
             }
         }
     }

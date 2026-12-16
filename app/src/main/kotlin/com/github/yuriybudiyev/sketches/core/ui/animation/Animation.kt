@@ -24,6 +24,7 @@
 
 package com.github.yuriybudiyev.sketches.core.ui.animation
 
+import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.SpringSpec
 import androidx.compose.animation.core.animateFloatAsState
@@ -40,13 +41,27 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 
-const val DefaultSpringStiffness: Float = 1000F
+const val DefaultSpringStiffness: Float = 1200F
 const val DefaultSpringDampingRatio: Float = 1F
+const val FastSpringStiffness: Float = 1600F
+const val FastSpringDampingRatio: Float = 1F
+const val SlowSpringStiffness: Float = 800F
+const val SlowSpringDampingRatio: Float = 1F
 
 @Stable
 @Suppress("UNCHECKED_CAST")
 fun <T> defaultAnimationSpec(): SpringSpec<T> =
     DefaultAnimationSpec as SpringSpec<T>
+
+@Stable
+@Suppress("UNCHECKED_CAST")
+fun <T> fastAnimationSpec(): SpringSpec<T> =
+    FastAnimationSpec as SpringSpec<T>
+
+@Stable
+@Suppress("UNCHECKED_CAST")
+fun <T> slowAnimationSpec(): SpringSpec<T> =
+    SlowAnimationSpec as SpringSpec<T>
 
 @Stable
 fun defaultMotionScheme(): MotionScheme =
@@ -56,9 +71,9 @@ context(scope: LazyItemScope)
 fun Modifier.defaultAnimateItem(): Modifier =
     with(scope) {
         animateItem(
-            fadeInSpec = defaultAnimationSpec(),
-            fadeOutSpec = defaultAnimationSpec(),
-            placementSpec = defaultAnimationSpec(),
+            fadeInSpec = fastAnimationSpec(),
+            fadeOutSpec = fastAnimationSpec(),
+            placementSpec = fastAnimationSpec(),
         )
     }
 
@@ -66,9 +81,9 @@ context(scope: LazyGridItemScope)
 fun Modifier.defaultAnimateItem(): Modifier =
     with(scope) {
         animateItem(
-            fadeInSpec = defaultAnimationSpec(),
-            fadeOutSpec = defaultAnimationSpec(),
-            placementSpec = defaultAnimationSpec(),
+            fadeInSpec = fastAnimationSpec(),
+            fadeOutSpec = fastAnimationSpec(),
+            placementSpec = fastAnimationSpec(),
         )
     }
 
@@ -76,12 +91,13 @@ fun Modifier.defaultAnimateItem(): Modifier =
 inline fun DefaultAnimatedVisibility(
     visible: Boolean,
     modifier: Modifier = Modifier,
+    animationSpec: AnimationSpec<Float> = defaultAnimationSpec(),
     content: @Composable () -> Unit,
 ) {
     val visible by rememberUpdatedState(visible)
     val contentAlpha by animateFloatAsState(
         targetValue = if (visible) 1F else 0F,
-        animationSpec = defaultAnimationSpec(),
+        animationSpec = animationSpec,
     )
     val contentInComposition by remember { computedStateOf { visible || contentAlpha > 0F } }
     if (contentInComposition) {
@@ -102,6 +118,20 @@ private val DefaultAnimationSpec: SpringSpec<Any> =
         visibilityThreshold = null,
     )
 
+private val FastAnimationSpec: SpringSpec<Any> =
+    SpringSpec(
+        dampingRatio = FastSpringDampingRatio,
+        stiffness = FastSpringStiffness,
+        visibilityThreshold = null,
+    )
+
+private val SlowAnimationSpec: SpringSpec<Any> =
+    SpringSpec(
+        dampingRatio = SlowSpringDampingRatio,
+        stiffness = SlowSpringStiffness,
+        visibilityThreshold = null,
+    )
+
 @Suppress("UNCHECKED_CAST")
 private object DefaultMotionScheme: MotionScheme {
 
@@ -109,17 +139,17 @@ private object DefaultMotionScheme: MotionScheme {
         DefaultAnimationSpec as FiniteAnimationSpec<T>
 
     override fun <T> fastSpatialSpec(): FiniteAnimationSpec<T> =
-        DefaultAnimationSpec as FiniteAnimationSpec<T>
+        FastAnimationSpec as FiniteAnimationSpec<T>
 
     override fun <T> slowSpatialSpec(): FiniteAnimationSpec<T> =
-        DefaultAnimationSpec as FiniteAnimationSpec<T>
+        SlowAnimationSpec as FiniteAnimationSpec<T>
 
     override fun <T> defaultEffectsSpec(): FiniteAnimationSpec<T> =
         DefaultAnimationSpec as FiniteAnimationSpec<T>
 
     override fun <T> fastEffectsSpec(): FiniteAnimationSpec<T> =
-        DefaultAnimationSpec as FiniteAnimationSpec<T>
+        FastAnimationSpec as FiniteAnimationSpec<T>
 
     override fun <T> slowEffectsSpec(): FiniteAnimationSpec<T> =
-        DefaultAnimationSpec as FiniteAnimationSpec<T>
+        SlowAnimationSpec as FiniteAnimationSpec<T>
 }
