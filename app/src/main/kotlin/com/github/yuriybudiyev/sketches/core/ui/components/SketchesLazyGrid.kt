@@ -45,7 +45,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.coerceAtLeast
 import com.github.yuriybudiyev.sketches.core.platform.systembars.LocalSystemBarsController
-import com.github.yuriybudiyev.sketches.core.ui.animation.slowAnimationSpec
+import com.github.yuriybudiyev.sketches.core.ui.animation.defaultAnimationSpec
 import com.github.yuriybudiyev.sketches.core.ui.dimens.LocalDimens
 import com.github.yuriybudiyev.sketches.core.ui.utils.DefaultLazyLayoutCacheWindow
 import com.github.yuriybudiyev.sketches.core.ui.utils.mainAxis
@@ -130,7 +130,7 @@ suspend fun LazyGridState.fastAnimateScrollToStart() {
         scrollToItem(index = scrollIndex)
         animateScrollBy(
             value = -scrollAmount.toFloat(),
-            animationSpec = slowAnimationSpec(),
+            animationSpec = defaultAnimationSpec(),
         )
         return
     }
@@ -142,6 +142,6 @@ suspend fun LazyGridState.fastAnimateScrollToStart() {
     scrollAmount = scrollSpans * itemSize + scrollSpans * itemSpacing + firstVisibleItemScrollOffset
     animateScrollBy(
         value = -scrollAmount.toFloat(),
-        animationSpec = slowAnimationSpec(),
+        animationSpec = defaultAnimationSpec(),
     )
 }
