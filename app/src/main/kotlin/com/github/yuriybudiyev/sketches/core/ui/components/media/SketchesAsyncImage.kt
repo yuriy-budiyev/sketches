@@ -69,6 +69,7 @@ import coil3.size.SizeResolver
 import com.github.yuriybudiyev.sketches.R
 import com.github.yuriybudiyev.sketches.core.data.model.MediaData
 import com.github.yuriybudiyev.sketches.core.imageloader.components.cache.allowLocalDiskCache
+import com.github.yuriybudiyev.sketches.core.ui.animation.defaultAnimationSpec
 import com.github.yuriybudiyev.sketches.core.ui.animation.fastAnimationSpec
 import com.github.yuriybudiyev.sketches.core.ui.animation.slowAnimationSpec
 import com.github.yuriybudiyev.sketches.core.ui.components.SketchesZoomableBox
@@ -194,7 +195,7 @@ fun SketchesPreviewAsyncImage(
             }
             is ErrorResult -> {
                 errorVisible = true
-                contentAlpha.animateTo(1F, slowAnimationSpec())
+                contentAlpha.animateTo(1F, defaultAnimationSpec())
             }
         }
     }

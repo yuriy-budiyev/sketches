@@ -57,6 +57,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.github.yuriybudiyev.sketches.R
 import com.github.yuriybudiyev.sketches.core.ui.animation.DefaultAnimatedVisibility
+import com.github.yuriybudiyev.sketches.core.ui.animation.defaultAnimationSpec
 import com.github.yuriybudiyev.sketches.core.ui.animation.slowAnimationSpec
 import com.github.yuriybudiyev.sketches.core.ui.components.HintPosition
 import com.github.yuriybudiyev.sketches.core.ui.components.SketchesActionButton
@@ -144,7 +145,7 @@ fun SketchesMediaDisplay(
                 contentAlpha.animateTo(1F, slowAnimationSpec())
                 placeholderVisible = false
             } else {
-                contentAlpha.animateTo(1F, slowAnimationSpec())
+                contentAlpha.animateTo(1F, defaultAnimationSpec())
             }
         }
     }
