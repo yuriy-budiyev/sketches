@@ -70,8 +70,8 @@ import com.github.yuriybudiyev.sketches.core.platform.share.LocalShareManager
 import com.github.yuriybudiyev.sketches.core.platform.share.ShareManager
 import com.github.yuriybudiyev.sketches.core.platform.systembars.LocalSystemBarsController
 import com.github.yuriybudiyev.sketches.core.platform.systembars.SystemBarsController
-import com.github.yuriybudiyev.sketches.core.ui.animation.DefaultSpringDampingRatio
-import com.github.yuriybudiyev.sketches.core.ui.animation.DefaultSpringStiffness
+import com.github.yuriybudiyev.sketches.core.ui.animation.SlowSpringDampingRatio
+import com.github.yuriybudiyev.sketches.core.ui.animation.SlowSpringStiffness
 import com.github.yuriybudiyev.sketches.core.ui.dimens.LocalDimens
 import com.github.yuriybudiyev.sketches.core.ui.dimens.defaultDimens
 import com.github.yuriybudiyev.sketches.core.ui.theme.DefaultTheme
@@ -267,8 +267,8 @@ class MainActivity: ComponentActivity() {
         private fun splashScreenExitAnimation(splashScreenView: View): SpringAnimation =
             SpringAnimation(splashScreenView, SpringAnimation.ALPHA).apply {
                 spring = SpringForce().apply {
-                    stiffness = DefaultSpringStiffness
-                    dampingRatio = DefaultSpringDampingRatio
+                    stiffness = SlowSpringStiffness
+                    dampingRatio = SlowSpringDampingRatio
                     finalPosition = 0F
                 }
             }
