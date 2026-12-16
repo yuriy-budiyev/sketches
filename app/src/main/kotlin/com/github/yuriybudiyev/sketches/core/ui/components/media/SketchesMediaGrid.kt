@@ -85,7 +85,7 @@ import com.github.yuriybudiyev.sketches.core.data.model.MediaFile
 import com.github.yuriybudiyev.sketches.core.data.model.MediaType
 import com.github.yuriybudiyev.sketches.core.text.capitalizeFirstChar
 import com.github.yuriybudiyev.sketches.core.ui.animation.defaultAnimateItem
-import com.github.yuriybudiyev.sketches.core.ui.animation.defaultAnimationSpec
+import com.github.yuriybudiyev.sketches.core.ui.animation.slowAnimationSpec
 import com.github.yuriybudiyev.sketches.core.ui.components.SketchesLazyGrid
 import com.github.yuriybudiyev.sketches.core.ui.dimens.LocalDimens
 import com.github.yuriybudiyev.sketches.core.ui.graphics.solidColorBackground
@@ -662,7 +662,7 @@ suspend fun LazyGridState.fastAnimateScrollToStart(
     }
     animateScrollBy(
         value = -scrollAmount.toFloat(),
-        animationSpec = defaultAnimationSpec(),
+        animationSpec = slowAnimationSpec(),
     )
 }
 
