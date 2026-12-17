@@ -79,7 +79,7 @@ import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
 import androidx.compose.ui.window.SecureFlagPolicy
-import com.github.yuriybudiyev.sketches.core.ui.animation.slowAnimationSpec
+import com.github.yuriybudiyev.sketches.core.ui.animation.fastAnimationSpec
 import com.github.yuriybudiyev.sketches.core.ui.dimens.LocalDimens
 import com.github.yuriybudiyev.sketches.core.ui.graphics.withLowTransparency
 
@@ -102,7 +102,7 @@ fun SketchesActionButton(
     var hintVisible by remember { mutableStateOf(false) }
     val hintAlpha by animateFloatAsState(
         targetValue = if (hintVisible) 1F else 0F,
-        animationSpec = slowAnimationSpec(),
+        animationSpec = fastAnimationSpec(),
     )
     val hintInComposition by remember { computedStateOf { hintVisible || hintAlpha > 0F } }
     var hideHintJob by remember { mutableStateOf<Job?>(null) }

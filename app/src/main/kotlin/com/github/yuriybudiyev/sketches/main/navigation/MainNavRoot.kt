@@ -447,7 +447,7 @@ private fun NavMenuItem(
     var hintVisible by remember { mutableStateOf(false) }
     val hintAlpha by animateFloatAsState(
         targetValue = if (hintVisible) 1F else 0F,
-        animationSpec = slowAnimationSpec(),
+        animationSpec = fastAnimationSpec(),
     )
     val hintInComposition by remember { computedStateOf { hintVisible || hintAlpha > 0F } }
     var hideHintJob by remember { mutableStateOf<Job?>(null) }
