@@ -76,8 +76,8 @@ import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.util.fastAny
 import androidx.compose.ui.util.fastCoerceIn
 import androidx.compose.ui.util.fastForEach
-import com.github.yuriybudiyev.sketches.core.ui.animation.SlowSpringDampingRatio
-import com.github.yuriybudiyev.sketches.core.ui.animation.SlowSpringStiffness
+import com.github.yuriybudiyev.sketches.core.ui.animation.DefaultSpringDampingRatio
+import com.github.yuriybudiyev.sketches.core.ui.animation.DefaultSpringStiffness
 
 @Composable
 fun rememberZoomState(): ZoomState =
@@ -488,7 +488,7 @@ private suspend inline fun PointerInputScope.detectTransformGestures(
 
 private val ZoomAnimationSpec: SpringSpec<Float> =
     SpringSpec(
-        dampingRatio = SlowSpringDampingRatio,
-        stiffness = SlowSpringStiffness,
+        dampingRatio = DefaultSpringDampingRatio,
+        stiffness = DefaultSpringStiffness,
         visibilityThreshold = 0.001F,
     )
