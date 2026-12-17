@@ -137,17 +137,23 @@ fun SketchesMediaDisplay(
 ) {
     val contentAlpha = remember { Animatable(0F).apply { updateBounds(0F, 1F) } }
     var placeholderVisible by remember { mutableStateOf(true) }
+    var errorVisible by remember { mutableStateOf(false) }
     LaunchedEffect(state) {
         contentAlpha.snapTo(0F)
         placeholderVisible = true
-        snapshotFlow { state.isVideoSizeInitialized }.collect { initialized ->
-            if (initialized) {
-                contentAlpha.animateTo(1F, slowAnimationSpec())
-                placeholderVisible = false
-            } else {
-                contentAlpha.animateTo(1F, defaultAnimationSpec())
+        errorVisible = false
+        snapshotFlow { state.isVideoSizeInitialized to state.isPlaybackError }
+            .collect { [sizeInitialized, playbackError] ->
+                placeholderVisible = true
+                if (sizeInitialized && !playbackError) {
+                    errorVisible = false
+                    contentAlpha.animateTo(1F, slowAnimationSpec())
+                    placeholderVisible = false
+                } else if (playbackError) {
+                    errorVisible = true
+                    contentAlpha.animateTo(1F, defaultAnimationSpec())
+                }
             }
-        }
     }
     Box(modifier = modifier) {
         Box(
@@ -184,7 +190,7 @@ fun SketchesMediaDisplay(
                 onRelease = { view -> state.clearVideoView(view) },
             )
         }
-        if (!state.isVideoSizeInitialized && state.isPlaybackError) {
+        if (errorVisible) {
             Box(
                 modifier = Modifier
                     .graphicsLayer {
