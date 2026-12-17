@@ -24,7 +24,13 @@
 
 package com.github.yuriybudiyev.sketches.core.ui.components
 
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
@@ -35,6 +41,23 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.graphics.shadow.Shadow
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.SuspendingPointerInputModifierNode
+import androidx.compose.ui.node.CompositionLocalConsumerModifierNode
+import androidx.compose.ui.node.DelegatingNode
+import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.node.SemanticsModifierNode
+import androidx.compose.ui.node.currentValueOf
+import androidx.compose.ui.node.invalidateSemantics
+import androidx.compose.ui.platform.InspectorInfo
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalSoundEffect
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsPropertyReceiver
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.onLongClick
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
@@ -227,4 +250,189 @@ private class HintPositionProvider(private val position: HintPosition): PopupPos
 
     override fun toString(): String =
         "HintPositionProvider(position=$position)"
+}
+
+fun Modifier.popupHintSupport(
+    role: Role,
+    text: String,
+    interactionSource: MutableInteractionSource,
+    onClick: () -> Unit,
+    onShowHint: () -> Unit,
+    onHideHint: () -> Unit,
+): Modifier =
+    this.then(PopupHintSupportElement(role, text, interactionSource, onClick, onShowHint, onHideHint))
+
+private class PopupHintSupportElement(
+    private val role: Role,
+    private val text: String,
+    private val interactionSource: MutableInteractionSource,
+    private val onClick: () -> Unit,
+    private val onShowHint: () -> Unit,
+    private val onHideHint: () -> Unit,
+): ModifierNodeElement<PopupHintSupportNode>() {
+
+    override fun InspectorInfo.inspectableProperties() {
+        name = "popupHintSupport"
+        properties["role"] = role
+        properties["text"] = text
+        properties["interactionSource"] = interactionSource
+        properties["onClick"] = onClick
+        properties["onShowHint"] = onShowHint
+        properties["onHideHint"] = onHideHint
+    }
+
+    override fun create(): PopupHintSupportNode =
+        PopupHintSupportNode(role, text, interactionSource, onClick, onShowHint, onHideHint)
+
+    override fun update(node: PopupHintSupportNode) {
+        node.update(role, text, interactionSource, onClick, onShowHint, onHideHint)
+    }
+
+    override fun equals(other: Any?): Boolean =
+        when {
+            other === this -> true
+            other is PopupHintSupportElement ->
+                other.role == this.role &&
+                    other.text == this.text &&
+                    other.interactionSource === this.interactionSource &&
+                    other.onClick === this.onClick &&
+                    other.onShowHint === this.onShowHint &&
+                    other.onHideHint === this.onHideHint
+            else -> false
+        }
+
+    override fun hashCode(): Int {
+        var result = 17
+        result = 31 * result + role.hashCode()
+        result = 31 * result + text.hashCode()
+        result = 31 * result + interactionSource.hashCode()
+        result = 31 * result + onClick.hashCode()
+        result = 31 * result + onShowHint.hashCode()
+        result = 31 * result + onHideHint.hashCode()
+        return result
+    }
+
+    override fun toString(): String =
+        "PopupHintSupportElement(role=$role, text='$text', interactionSource=$interactionSource, " +
+            "onClick=$onClick, onShowHint=$onShowHint, onHideHint=$onHideHint)"
+}
+
+private class PopupHintSupportNode(
+    private var role: Role,
+    private var text: String,
+    private var interactionSource: MutableInteractionSource,
+    private var onClick: () -> Unit,
+    private var onShowHint: () -> Unit,
+    private var onHideHint: () -> Unit,
+): DelegatingNode(), SemanticsModifierNode, CompositionLocalConsumerModifierNode {
+
+    fun update(
+        role: Role,
+        text: String,
+        interactionSource: MutableInteractionSource,
+        onClick: () -> Unit,
+        onShowHint: () -> Unit,
+        onHideHint: () -> Unit,
+    ) {
+        var semanticsChanged = false
+        var pointerInputChanged = false
+        if (this.role != role) {
+            this.role = role
+            semanticsChanged = true
+        }
+        if (this.text != text) {
+            this.text = text
+            semanticsChanged = true
+        }
+        if (this.interactionSource !== interactionSource) {
+            this.interactionSource = interactionSource
+            pointerInputChanged = true
+        }
+        if (this.onClick !== onClick) {
+            this.onClick = onClick
+            semanticsChanged = true
+            pointerInputChanged = true
+        }
+        if (this.onShowHint !== onShowHint) {
+            this.onShowHint = onShowHint
+            semanticsChanged = true
+            pointerInputChanged = true
+        }
+        if (this.onHideHint !== onHideHint) {
+            this.onHideHint = onHideHint
+            pointerInputChanged = true
+        }
+        if (semanticsChanged) {
+            invalidateSemantics()
+        }
+        if (pointerInputChanged) {
+            pointerInputModifierNode.resetPointerInputHandler()
+        }
+    }
+
+    override fun SemanticsPropertyReceiver.applySemantics() {
+        role = this@PopupHintSupportNode.role
+        contentDescription = text
+        onLongClick {
+            hideHintJob?.cancel()
+            coroutineScope.launch {
+                onShowHint()
+            }
+            true
+        }
+        onClick {
+            currentValueOf(LocalSoundEffect).playClickSound()
+            coroutineScope.launch {
+                onClick()
+            }
+            true
+        }
+    }
+
+    private var hideHintJob: Job? = null
+
+    private val pointerInputModifierNode: SuspendingPointerInputModifierNode = delegate(
+        SuspendingPointerInputModifierNode {
+            detectTapGestures(
+                onPress = { offset ->
+                    val press = PressInteraction.Press(offset)
+                    coroutineScope.launch {
+                        interactionSource.emit(press)
+                    }
+                    val released = tryAwaitRelease()
+                    coroutineScope.launch {
+                        interactionSource.emit(
+                            if (released) {
+                                PressInteraction.Release(press)
+                            } else {
+                                PressInteraction.Cancel(press)
+                            },
+                        )
+                    }
+                    hideHintJob?.cancel()
+                    hideHintJob = coroutineScope.launch {
+                        delay(timeMillis = 1500L)
+                        onHideHint()
+                    }
+                },
+                onLongPress = {
+                    currentValueOf(LocalHapticFeedback).performHapticFeedback(HapticFeedbackType.LongPress)
+                    hideHintJob?.cancel()
+                    coroutineScope.launch {
+                        onShowHint()
+                    }
+                },
+                onTap = {
+                    currentValueOf(LocalSoundEffect).playClickSound()
+                    coroutineScope.launch {
+                        onClick()
+                    }
+                },
+            )
+        },
+    )
+
+    override fun onDetach() {
+        hideHintJob?.cancel()
+    }
 }

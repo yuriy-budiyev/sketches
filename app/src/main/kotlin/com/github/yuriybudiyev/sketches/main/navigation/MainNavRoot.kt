@@ -24,23 +24,16 @@
 
 package com.github.yuriybudiyev.sketches.main.navigation
 
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import kotlinx.parcelize.Parcelize
 import android.os.Parcelable
-import android.view.HapticFeedbackConstants
-import android.view.SoundEffectConstants
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -65,7 +58,6 @@ import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.SaverScope
@@ -79,17 +71,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.onClick
-import androidx.compose.ui.semantics.onLongClick
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastMap
 import androidx.lifecycle.HasDefaultViewModelProviderFactory
@@ -137,6 +121,7 @@ import com.github.yuriybudiyev.sketches.core.ui.animation.fastAnimationSpec
 import com.github.yuriybudiyev.sketches.core.ui.animation.slowAnimationSpec
 import com.github.yuriybudiyev.sketches.core.ui.components.HintPosition
 import com.github.yuriybudiyev.sketches.core.ui.components.SketchesPopupHint
+import com.github.yuriybudiyev.sketches.core.ui.components.popupHintSupport
 import com.github.yuriybudiyev.sketches.core.ui.dimens.LocalDimens
 import com.github.yuriybudiyev.sketches.core.ui.graphics.clipCutCircle
 import com.github.yuriybudiyev.sketches.core.ui.graphics.solidColorBackground
@@ -417,8 +402,6 @@ private fun NavMenuItem(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val onClick by rememberUpdatedState(onClick)
-    val coroutineScope = rememberCoroutineScope()
     val interactionSource = remember { MutableInteractionSource() }
     val colorScheme = MaterialTheme.colorScheme
     val dimens = LocalDimens.current
@@ -437,68 +420,22 @@ private fun NavMenuItem(
         animationSpec = fastAnimationSpec(),
     )
     val hintInComposition by remember { computedStateOf { hintVisible || hintAlpha > 0F } }
-    var hideHintJob by remember { mutableStateOf<Job?>(null) }
     val title = stringResource(route.titleRes)
-    val view = LocalView.current
     Box(
-        modifier = modifier
-            .semantics {
-                role = Role.Tab
-                this.selected = selected
-                contentDescription = title
-                onLongClick {
-                    hideHintJob?.cancel()
-                    coroutineScope.launch {
-                        hintVisible = true
-                    }
-                    true
-                }
-                onClick {
-                    view.playSoundEffect(SoundEffectConstants.CLICK)
-                    coroutineScope.launch {
-                        onClick()
-                    }
-                    true
-                }
-            }
-            .pointerInput(Unit) {
-                detectTapGestures(
-                    onPress = { offset ->
-                        val press = PressInteraction.Press(offset)
-                        coroutineScope.launch {
-                            interactionSource.emit(press)
-                        }
-                        val released = tryAwaitRelease()
-                        coroutineScope.launch {
-                            interactionSource.emit(
-                                if (released) {
-                                    PressInteraction.Release(press)
-                                } else {
-                                    PressInteraction.Cancel(press)
-                                },
-                            )
-                        }
-                        hideHintJob?.cancel()
-                        hideHintJob = coroutineScope.launch {
-                            delay(timeMillis = 1500L)
-                            hintVisible = false
-                        }
-                    },
-                    onLongPress = {
-                        view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
-                        hideHintJob?.cancel()
-                        coroutineScope.launch {
-                            hintVisible = true
-                        }
-                    },
-                    onTap = {
-                        view.playSoundEffect(SoundEffectConstants.CLICK)
-                        coroutineScope.launch {
-                            onClick()
-                        }
-                    },
-                )
-            },
+        modifier = Modifier
+            .popupHintSupport(
+                role = Role.Tab,
+                text = title,
+                interactionSource = interactionSource,
+                onClick = onClick,
+                onShowHint = {
+                    hintVisible = true
+                },
+                onHideHint = {
+                    hintVisible = false
+                },
+            )
+            .then(modifier),
         contentAlignment = Alignment.Center,
     ) {
         Box(

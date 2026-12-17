@@ -24,16 +24,9 @@
 
 package com.github.yuriybudiyev.sketches.core.ui.components
 
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
-import android.view.HapticFeedbackConstants
-import android.view.SoundEffectConstants
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentSize
@@ -46,8 +39,6 @@ import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -55,14 +46,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.Painter
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.onClick
-import androidx.compose.ui.semantics.onLongClick
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.semantics
 import com.github.yuriybudiyev.sketches.core.ui.animation.fastAnimationSpec
 import com.github.yuriybudiyev.sketches.core.ui.dimens.LocalDimens
 
@@ -75,8 +59,6 @@ fun SketchesActionButton(
     iconColor: Color = MaterialTheme.colorScheme.onBackground,
     hintPosition: HintPosition = HintPosition.Start,
 ) {
-    val onClick by rememberUpdatedState(onClick)
-    val coroutineScope = rememberCoroutineScope()
     val interactionSource = remember { MutableInteractionSource() }
     val dimens = LocalDimens.current
     var hintVisible by remember { mutableStateOf(false) }
@@ -85,8 +67,6 @@ fun SketchesActionButton(
         animationSpec = fastAnimationSpec(),
     )
     val hintInComposition by remember { computedStateOf { hintVisible || hintAlpha > 0F } }
-    var hideHintJob by remember { mutableStateOf<Job?>(null) }
-    val view = LocalView.current
     Box(
         modifier = Modifier.wrapContentSize(),
         contentAlignment = Alignment.Center,
@@ -105,68 +85,24 @@ fun SketchesActionButton(
         }
         Box(
             Modifier
+                .popupHintSupport(
+                    role = Role.Button,
+                    text = hint,
+                    interactionSource = interactionSource,
+                    onClick = onClick,
+                    onShowHint = {
+                        hintVisible = true
+                    },
+                    onHideHint = {
+                        hintVisible = false
+                    },
+                )
                 .size(dimens.actionButtonSize)
                 .clip(CircleShape)
-                .semantics {
-                    role = Role.Button
-                    contentDescription = hint
-                    onLongClick {
-                        hideHintJob?.cancel()
-                        coroutineScope.launch {
-                            hintVisible = true
-                        }
-                        true
-                    }
-                    onClick {
-                        view.playSoundEffect(SoundEffectConstants.CLICK)
-                        coroutineScope.launch {
-                            onClick()
-                        }
-                        true
-                    }
-                }
                 .indication(
                     interactionSource = interactionSource,
                     indication = ripple(),
                 )
-                .pointerInput(Unit) {
-                    detectTapGestures(
-                        onPress = { offset ->
-                            val press = PressInteraction.Press(offset)
-                            coroutineScope.launch {
-                                interactionSource.emit(press)
-                            }
-                            val released = tryAwaitRelease()
-                            coroutineScope.launch {
-                                interactionSource.emit(
-                                    if (released) {
-                                        PressInteraction.Release(press)
-                                    } else {
-                                        PressInteraction.Cancel(press)
-                                    },
-                                )
-                            }
-                            hideHintJob?.cancel()
-                            hideHintJob = coroutineScope.launch {
-                                delay(timeMillis = 1500L)
-                                hintVisible = false
-                            }
-                        },
-                        onLongPress = {
-                            view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
-                            hideHintJob?.cancel()
-                            coroutineScope.launch {
-                                hintVisible = true
-                            }
-                        },
-                        onTap = {
-                            view.playSoundEffect(SoundEffectConstants.CLICK)
-                            coroutineScope.launch {
-                                onClick()
-                            }
-                        },
-                    )
-                }
                 .then(modifier),
             contentAlignment = Alignment.Center,
         ) {
