@@ -30,11 +30,13 @@ import kotlin.math.abs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.parcelize.Parcelize
 import android.os.Parcelable
 import androidx.annotation.FloatRange
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.SpringSpec
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculateCentroid
@@ -74,7 +76,8 @@ import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.util.fastAny
 import androidx.compose.ui.util.fastCoerceIn
 import androidx.compose.ui.util.fastForEach
-import com.github.yuriybudiyev.sketches.core.ui.animation.defaultAnimationSpec
+import com.github.yuriybudiyev.sketches.core.ui.animation.SlowSpringDampingRatio
+import com.github.yuriybudiyev.sketches.core.ui.animation.SlowSpringStiffness
 
 @Composable
 fun rememberZoomState(): ZoomState =
@@ -147,6 +150,9 @@ fun SketchesZoomableBox(
         offset: Offset = Offset.Zero,
         animate: Boolean = true,
     ) {
+        if (animate && (currentScale.isRunning || currentOffsetX.isRunning || currentOffsetY.isRunning)) {
+            return
+        }
         val scale = currentScale.value
         val target: Offset
         val newScale: Float
@@ -172,13 +178,13 @@ fun SketchesZoomableBox(
         ) { newScale, newOffsetX, newOffsetY ->
             if (animate) {
                 val scaleJob = launch {
-                    currentScale.animateTo(newScale, defaultAnimationSpec())
+                    currentScale.animateTo(newScale, ZoomAnimationSpec)
                 }
                 val offsetXJob = launch {
-                    currentOffsetX.animateTo(newOffsetX, defaultAnimationSpec())
+                    currentOffsetX.animateTo(newOffsetX, ZoomAnimationSpec)
                 }
                 val offsetYJob = launch {
-                    currentOffsetY.animateTo(newOffsetY, defaultAnimationSpec())
+                    currentOffsetY.animateTo(newOffsetY, ZoomAnimationSpec)
                 }
                 scaleJob.join()
                 offsetXJob.join()
@@ -192,7 +198,7 @@ fun SketchesZoomableBox(
     }
     LaunchedEffect(zoomState) {
         launch {
-            zoomState.toggleZoom.collect { toggleZoom ->
+            zoomState.toggleZoom.collectLatest { toggleZoom ->
                 toggleZoom(animate = toggleZoom.animate)
             }
         }
@@ -479,3 +485,10 @@ private suspend inline fun PointerInputScope.detectTransformGestures(
         } while (!canceled && event.changes.fastAny { change -> change.pressed })
     }
 }
+
+private val ZoomAnimationSpec: SpringSpec<Float> =
+    SpringSpec(
+        dampingRatio = SlowSpringDampingRatio,
+        stiffness = SlowSpringStiffness,
+        visibilityThreshold = 0.001F,
+    )
