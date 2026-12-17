@@ -37,7 +37,6 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -58,7 +57,6 @@ import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -79,10 +77,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
@@ -94,17 +90,8 @@ import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.IntRect
-import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.fastMap
-import androidx.compose.ui.window.Popup
-import androidx.compose.ui.window.PopupPositionProvider
-import androidx.compose.ui.window.PopupProperties
-import androidx.compose.ui.window.SecureFlagPolicy
 import androidx.lifecycle.HasDefaultViewModelProviderFactory
 import androidx.lifecycle.SAVED_STATE_REGISTRY_OWNER_KEY
 import androidx.lifecycle.SavedStateViewModelFactory
@@ -148,6 +135,8 @@ import com.github.yuriybudiyev.sketches.core.saveable.rememberSaveableSnapshotSt
 import com.github.yuriybudiyev.sketches.core.ui.animation.DefaultAnimatedVisibility
 import com.github.yuriybudiyev.sketches.core.ui.animation.fastAnimationSpec
 import com.github.yuriybudiyev.sketches.core.ui.animation.slowAnimationSpec
+import com.github.yuriybudiyev.sketches.core.ui.components.HintPosition
+import com.github.yuriybudiyev.sketches.core.ui.components.SketchesPopupHint
 import com.github.yuriybudiyev.sketches.core.ui.dimens.LocalDimens
 import com.github.yuriybudiyev.sketches.core.ui.graphics.clipCutCircle
 import com.github.yuriybudiyev.sketches.core.ui.graphics.solidColorBackground
@@ -430,10 +419,8 @@ private fun NavMenuItem(
 ) {
     val onClick by rememberUpdatedState(onClick)
     val coroutineScope = rememberCoroutineScope()
-    val hintPositionProvider = remember { NavMenuHintPositionProvider() }
     val interactionSource = remember { MutableInteractionSource() }
     val colorScheme = MaterialTheme.colorScheme
-    val shapes = MaterialTheme.shapes
     val dimens = LocalDimens.current
     val backgroundColor by animateColorAsState(
         targetValue =
@@ -532,53 +519,16 @@ private fun NavMenuItem(
             contentAlignment = Alignment.Center,
         ) {
             if (hintInComposition) {
-                Popup(
-                    popupPositionProvider = hintPositionProvider,
+                SketchesPopupHint(
+                    text = title,
+                    position = HintPosition.Above,
                     onDismissRequest = {
                         hintVisible = false
                     },
-                    properties = PopupProperties(
-                        focusable = false,
-                        dismissOnBackPress = true,
-                        dismissOnClickOutside = true,
-                        securePolicy = SecureFlagPolicy.Inherit,
-                        excludeFromSystemGesture = true,
-                        clippingEnabled = true,
-                    ),
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .graphicsLayer {
-                                alpha = hintAlpha
-                            }
-                            .padding(all = 8.dp)
-                            .dropShadow(
-                                shape = shapes.extraSmall,
-                                shadow = Shadow(
-                                    radius = dimens.shadowBlurRadius,
-                                    color = colorScheme.scrim.withLowTransparency(),
-                                ),
-                            ),
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .background(
-                                    color = colorScheme.surfaceContainerHigh,
-                                    shape = shapes.extraSmall,
-                                )
-                                .padding(
-                                    horizontal = 8.dp,
-                                    vertical = 4.dp,
-                                ),
-                        ) {
-                            Text(
-                                text = title,
-                                color = colorScheme.onSurfaceVariant,
-                                fontSize = 16.sp,
-                            )
-                        }
-                    }
-                }
+                    modifier = Modifier.graphicsLayer {
+                        alpha = hintAlpha
+                    },
+                )
             }
             Box(
                 modifier = Modifier
@@ -613,41 +563,6 @@ private fun NavMenuItem(
             }
         }
     }
-}
-
-@Immutable
-private class NavMenuHintPositionProvider: PopupPositionProvider {
-
-    override fun calculatePosition(
-        anchorBounds: IntRect,
-        windowSize: IntSize,
-        layoutDirection: LayoutDirection,
-        popupContentSize: IntSize,
-    ): IntOffset {
-        var x = anchorBounds.left + (anchorBounds.width - popupContentSize.width) / 2
-        when {
-            x < 0 -> {
-                x = 0
-            }
-            x + popupContentSize.width > windowSize.width -> {
-                x = windowSize.width - popupContentSize.width
-            }
-        }
-        var y = anchorBounds.top - popupContentSize.height
-        if (y < 0) {
-            y = anchorBounds.bottom
-        }
-        return IntOffset(x, y)
-    }
-
-    override fun equals(other: Any?): Boolean =
-        other === this || other is NavMenuHintPositionProvider
-
-    override fun hashCode(): Int =
-        1
-
-    override fun toString(): String =
-        "NavMenuHintPositionProvider"
 }
 
 private class ViewModelStoreViewModel: ViewModel() {
