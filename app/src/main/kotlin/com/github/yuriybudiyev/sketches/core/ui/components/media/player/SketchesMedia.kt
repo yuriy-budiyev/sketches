@@ -144,14 +144,15 @@ fun SketchesMediaDisplay(
         errorVisible = false
         snapshotFlow { state.isVideoSizeInitialized to state.isPlaybackError }
             .collect { [sizeInitialized, playbackError] ->
+                contentAlpha.snapTo(0F)
                 placeholderVisible = true
-                if (sizeInitialized && !playbackError) {
+                if (playbackError) {
+                    errorVisible = true
+                    contentAlpha.animateTo(1F, defaultAnimationSpec())
+                } else if (sizeInitialized) {
                     errorVisible = false
                     contentAlpha.animateTo(1F, slowAnimationSpec())
                     placeholderVisible = false
-                } else if (playbackError) {
-                    errorVisible = true
-                    contentAlpha.animateTo(1F, defaultAnimationSpec())
                 }
             }
     }
