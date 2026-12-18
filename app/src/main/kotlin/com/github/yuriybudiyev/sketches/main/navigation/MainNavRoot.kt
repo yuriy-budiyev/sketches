@@ -36,7 +36,6 @@ import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
@@ -58,7 +57,6 @@ import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.SaverScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -114,7 +112,6 @@ import com.github.yuriybudiyev.sketches.core.navigation.RootNavMenuController
 import com.github.yuriybudiyev.sketches.core.navigation.RootNavRoute
 import com.github.yuriybudiyev.sketches.core.navigation.rememberNavResultStore
 import com.github.yuriybudiyev.sketches.core.platform.permissions.media.OnRequestMediaAccess
-import com.github.yuriybudiyev.sketches.core.platform.systembars.LocalSystemBarsController
 import com.github.yuriybudiyev.sketches.core.saveable.rememberSaveableSnapshotStateList
 import com.github.yuriybudiyev.sketches.core.ui.animation.DefaultAnimatedVisibility
 import com.github.yuriybudiyev.sketches.core.ui.animation.fastAnimationSpec
@@ -125,7 +122,6 @@ import com.github.yuriybudiyev.sketches.core.ui.components.popupHintSupport
 import com.github.yuriybudiyev.sketches.core.ui.dimens.LocalDimens
 import com.github.yuriybudiyev.sketches.core.ui.graphics.clipCutCircle
 import com.github.yuriybudiyev.sketches.core.ui.graphics.solidColorBackground
-import com.github.yuriybudiyev.sketches.core.ui.graphics.verticalGradientBackground
 import com.github.yuriybudiyev.sketches.core.ui.graphics.withLowTransparency
 import com.github.yuriybudiyev.sketches.feature.bookmarks.navigation.BookmarksNavRoute
 import com.github.yuriybudiyev.sketches.feature.bookmarks.navigation.bookmarksNavRouteEntry
@@ -266,7 +262,6 @@ fun MainNavRoot(
     )
     val navResultStore = rememberNavResultStore()
     val navMenuController = rememberRootNavMenuController()
-    val systemBarsController by rememberUpdatedState(LocalSystemBarsController.current)
     val colorScheme = MaterialTheme.colorScheme
     val dimens = LocalDimens.current
     SharedTransitionScope { transitionModifier ->
@@ -285,12 +280,6 @@ fun MainNavRoot(
             computedStateOf {
                 checkCurrentlyInRootOrNavigatingBackToRoot(navBackStack, navEventState) &&
                     navMenuController.isNavMenuVisible
-            }
-        }
-        val navBarVisible by remember {
-            computedStateOf {
-                checkCurrentlyInRootOrNavigatingBackToRoot(navBackStack, navEventState) &&
-                    systemBarsController.isSystemBarsVisible
             }
         }
         NavigationBackHandler(
@@ -335,60 +324,54 @@ fun MainNavRoot(
                     },
                 )
             }
-            Column(
+            DefaultAnimatedVisibility(
+                visible = navMenuVisible,
                 modifier = Modifier
                     .align(Alignment.BottomStart)
+                    .padding(
+                        start = 0.dp,
+                        top = 0.dp,
+                        end = 0.dp,
+                        bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(),
+                    )
                     .fillMaxWidth(),
             ) {
-                DefaultAnimatedVisibility(navMenuVisible) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(dimens.navBarHeight)
-                            .solidColorBackground(colorScheme.background.withLowTransparency()),
-                        horizontalArrangement = Arrangement.SpaceEvenly,
-                    ) {
-                        for (route in rootRoutes) {
-                            val routeSelected by remember {
-                                computedStateOf { route == navBackStack.lastOrNull() }
-                            }
-                            NavMenuItem(
-                                route = route,
-                                selected = routeSelected,
-                                onClick = {
-                                    if (routeSelected) {
-                                        navMenuController.dispatchOnClick(route)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(dimens.navBarHeight)
+                        .solidColorBackground(colorScheme.background.withLowTransparency()),
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                ) {
+                    for (route in rootRoutes) {
+                        val routeSelected by remember {
+                            computedStateOf { route == navBackStack.lastOrNull() }
+                        }
+                        NavMenuItem(
+                            route = route,
+                            selected = routeSelected,
+                            onClick = {
+                                if (routeSelected) {
+                                    navMenuController.dispatchOnClick(route)
+                                } else {
+                                    if (route == initialRoute) {
+                                        navBackStack.clear()
                                     } else {
-                                        if (route == initialRoute) {
-                                            navBackStack.clear()
-                                        } else {
-                                            val iterator = navBackStack.iterator()
-                                            while (iterator.hasNext()) {
-                                                if (iterator.next() == route) {
-                                                    iterator.remove()
-                                                }
+                                        val iterator = navBackStack.iterator()
+                                        while (iterator.hasNext()) {
+                                            if (iterator.next() == route) {
+                                                iterator.remove()
                                             }
                                         }
-                                        navBackStack.add(route)
                                     }
-                                },
-                                modifier = Modifier
-                                    .fillMaxHeight()
-                                    .weight(1F),
-                            )
-                        }
+                                    navBackStack.add(route)
+                                }
+                            },
+                            modifier = Modifier
+                                .fillMaxHeight()
+                                .weight(1F),
+                        )
                     }
-                }
-                DefaultAnimatedVisibility(navBarVisible) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding())
-                            .verticalGradientBackground(
-                                topColor = colorScheme.background.withLowTransparency(),
-                                bottomColor = colorScheme.background,
-                            ),
-                    )
                 }
             }
         }

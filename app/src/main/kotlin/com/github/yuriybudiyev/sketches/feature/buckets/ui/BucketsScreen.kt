@@ -33,7 +33,12 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -47,6 +52,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
@@ -78,6 +84,8 @@ import com.github.yuriybudiyev.sketches.core.ui.components.media.batch.rememberM
 import com.github.yuriybudiyev.sketches.core.ui.components.media.batch.toMediaDescriptorList
 import com.github.yuriybudiyev.sketches.core.ui.components.media.batch.toUriList
 import com.github.yuriybudiyev.sketches.core.ui.graphics.solidColorBackground
+import com.github.yuriybudiyev.sketches.core.ui.graphics.verticalGradientBackground
+import com.github.yuriybudiyev.sketches.core.ui.graphics.withLowTransparency
 import com.github.yuriybudiyev.sketches.core.ui.utils.rememberLastScrollDirectionScrollConnection
 import com.github.yuriybudiyev.sketches.feature.buckets.navigation.BucketsNavRoute
 
@@ -204,10 +212,11 @@ fun BucketsScreen(
     }
     val inSelectionMode by remember { computedStateOf { selectedBuckets.isNotEmpty() } }
     val allBucketsSelected by remember { computedStateOf { selectedBuckets.size >= allBuckets.size } }
+    val colorScheme = MaterialTheme.colorScheme
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .solidColorBackground(MaterialTheme.colorScheme.background),
+            .solidColorBackground(colorScheme.background),
     ) {
         when (uiState) {
             is BucketsScreenViewModel.UiState.Empty -> {
@@ -301,6 +310,16 @@ fun BucketsScreen(
                 )
             }
         }
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .fillMaxWidth()
+                .height(WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding())
+                .verticalGradientBackground(
+                    topColor = colorScheme.background.withLowTransparency(),
+                    bottomColor = colorScheme.background,
+                ),
+        )
         if (deleteDialogMedia.isNotEmpty()) {
             SketchesDeleteImagesConfirmationDialog(
                 count = deleteDialogMedia.size,
