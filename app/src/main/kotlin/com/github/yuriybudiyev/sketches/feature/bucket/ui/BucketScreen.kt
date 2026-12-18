@@ -260,7 +260,6 @@ fun BucketScreen(
     val inSelectionMode by remember { computedStateOf { selectedFiles.isNotEmpty() } }
     val allFilesSelected by remember { computedStateOf { selectedFiles.size >= allFiles.size } }
     val navBarInsets = WindowInsets.navigationBars
-    val bottomNavBarHeight = navBarInsets.asPaddingValues().calculateBottomPadding()
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -375,18 +374,16 @@ fun BucketScreen(
                 )
             }
         }
-        if (bottomNavBarHeight > 0.dp) {
-            Box(
-                modifier = Modifier
-                    .align(Alignment.BottomStart)
-                    .fillMaxWidth()
-                    .height(bottomNavBarHeight)
-                    .verticalGradientBackground(
-                        topColor = colorScheme.background.withLowTransparency(),
-                        bottomColor = colorScheme.background,
-                    ),
-            )
-        }
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .fillMaxWidth()
+                .height(navBarInsets.asPaddingValues().calculateBottomPadding())
+                .verticalGradientBackground(
+                    topColor = colorScheme.background.withLowTransparency(),
+                    bottomColor = colorScheme.background,
+                ),
+        )
         DefaultAnimatedVisibility(
             visible = scrollToStartButtonVisible,
             modifier = Modifier.align(Alignment.BottomEnd),
