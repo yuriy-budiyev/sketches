@@ -72,8 +72,8 @@ import com.github.yuriybudiyev.sketches.core.platform.systembars.LocalSystemBars
 import com.github.yuriybudiyev.sketches.core.platform.systembars.SystemBarsController
 import com.github.yuriybudiyev.sketches.core.ui.animation.FastSpringDampingRatio
 import com.github.yuriybudiyev.sketches.core.ui.animation.FastSpringStiffness
+import com.github.yuriybudiyev.sketches.core.ui.dimens.DefaultDimens
 import com.github.yuriybudiyev.sketches.core.ui.dimens.LocalDimens
-import com.github.yuriybudiyev.sketches.core.ui.dimens.defaultDimens
 import com.github.yuriybudiyev.sketches.core.ui.theme.DefaultTheme
 import com.github.yuriybudiyev.sketches.core.ui.wsc.LocalWindowSizeClass
 import com.github.yuriybudiyev.sketches.main.ui.MainScreen
@@ -184,7 +184,7 @@ class MainActivity: ComponentActivity() {
         setContent {
             @OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
             CompositionLocalProvider(
-                LocalDimens.provides(defaultDimens()),
+                LocalDimens.provides(DefaultDimens()),
                 LocalShareManager.provides(shareManager),
                 LocalSystemBarsController.provides(systemBarsController),
                 LocalWindowSizeClass.provides(calculateWindowSizeClass(this)),

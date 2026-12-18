@@ -339,7 +339,7 @@ fun MainNavRoot(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(dimens.navBarHeight)
+                        .height(dimens.navMenuHeight)
                         .solidColorBackground(colorScheme.background.withLowTransparency()),
                     horizontalArrangement = Arrangement.SpaceEvenly,
                 ) {
@@ -453,8 +453,8 @@ private fun NavMenuItem(
             Box(
                 modifier = Modifier
                     .size(
-                        width = dimens.navBarIndicatorWidth,
-                        height = dimens.navBarIndicatorHeight,
+                        width = dimens.navMenuItemIndicatorWidth,
+                        height = dimens.navMenuItemIndicatorHeight,
                     )
                     .clip(CircleShape)
                     .drawBehind {
