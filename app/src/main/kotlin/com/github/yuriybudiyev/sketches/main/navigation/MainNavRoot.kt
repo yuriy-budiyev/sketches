@@ -247,7 +247,7 @@ fun MainNavRoot(
                         }
                     }
                     CompositionLocalProvider(
-                        LocalViewModelStoreOwner provides childViewModelStoreOwner,
+                        LocalViewModelStoreOwner.provides(childViewModelStoreOwner),
                     ) {
                         navEntry.Content()
                     }
@@ -293,9 +293,9 @@ fun MainNavRoot(
         )
         Box(modifier = modifier.then(transitionModifier)) {
             CompositionLocalProvider(
-                LocalNavResultStore provides navResultStore,
-                LocalRootNavMenuController provides navMenuController,
-                LocalNavSharedTransitionScope provides this@SharedTransitionScope,
+                LocalNavResultStore.provides(navResultStore),
+                LocalRootNavMenuController.provides(navMenuController),
+                LocalNavSharedTransitionScope.provides(this@SharedTransitionScope),
             ) {
                 NavDisplay(
                     sceneState = sceneState,

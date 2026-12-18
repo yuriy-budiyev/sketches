@@ -184,10 +184,10 @@ class MainActivity: ComponentActivity() {
         setContent {
             @OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
             CompositionLocalProvider(
-                LocalDimens provides defaultDimens(),
-                LocalShareManager provides shareManager,
-                LocalSystemBarsController provides systemBarsController,
-                LocalWindowSizeClass provides calculateWindowSizeClass(this),
+                LocalDimens.provides(defaultDimens()),
+                LocalShareManager.provides(shareManager),
+                LocalSystemBarsController.provides(systemBarsController),
+                LocalWindowSizeClass.provides(calculateWindowSizeClass(this)),
             ) {
                 DefaultTheme {
                     MainScreen()
