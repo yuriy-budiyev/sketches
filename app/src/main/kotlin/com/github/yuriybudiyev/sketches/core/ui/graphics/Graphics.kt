@@ -379,24 +379,37 @@ private class CutCircleShape: Shape {
         val width = size.width
         val height = size.height
         val circlePath = Path()
-        if (width >= height) {
-            circlePath.addOval(
-                Rect(
-                    left = 0F,
-                    top = (height - width) / 2F,
-                    right = width,
-                    bottom = (height + width) / 2F,
-                ),
-            )
-        } else {
-            circlePath.addOval(
-                Rect(
-                    left = (width - height) / 2F,
-                    top = 0F,
-                    right = (width + height) / 2F,
-                    bottom = height,
-                ),
-            )
+        when {
+            width > height -> {
+                circlePath.addOval(
+                    Rect(
+                        left = 0F,
+                        top = (height - width) / 2F,
+                        right = width,
+                        bottom = (height + width) / 2F,
+                    ),
+                )
+            }
+            width < height -> {
+                circlePath.addOval(
+                    Rect(
+                        left = (width - height) / 2F,
+                        top = 0F,
+                        right = (width + height) / 2F,
+                        bottom = height,
+                    ),
+                )
+            }
+            else -> {
+                circlePath.addOval(
+                    Rect(
+                        left = 0F,
+                        top = 0F,
+                        right = width,
+                        bottom = height,
+                    ),
+                )
+            }
         }
         val boundsPath = Path()
         boundsPath.addRect(
