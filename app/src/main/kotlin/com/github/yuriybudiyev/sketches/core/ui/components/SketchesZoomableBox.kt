@@ -275,10 +275,10 @@ fun SketchesZoomableBox(
             },
         contentAlignment = Alignment.Center,
     ) {
-        val scope = remember {
+        val scope = remember(currentScale, currentOffsetX, currentOffsetY) {
             SketchesZoomableBoxScopeImpl(this, currentScale, currentOffsetX, currentOffsetY)
         }
-        LaunchedEffect(Unit) {
+        LaunchedEffect(scope) {
             snapshotFlow { scope.contentSize }.collect { size ->
                 contentSize = size
             }
