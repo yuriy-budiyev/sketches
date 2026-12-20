@@ -79,6 +79,7 @@ import androidx.compose.ui.util.fastCoerceIn
 import androidx.compose.ui.util.fastForEach
 import com.github.yuriybudiyev.sketches.core.ui.animation.DefaultSpringDampingRatio
 import com.github.yuriybudiyev.sketches.core.ui.animation.DefaultSpringStiffness
+import com.github.yuriybudiyev.sketches.core.ui.utils.isNotEmpty
 
 @Composable
 fun rememberZoomState(): ZoomState =
@@ -129,7 +130,7 @@ fun SketchesZoomableBox(
     }
     LaunchedEffect(Unit) {
         snapshotFlow { containerSize to contentSize }.collect { [containerSize, contentSize] ->
-            if (containerSize != Size.Zero && contentSize != Size.Zero) {
+            if (containerSize.isNotEmpty() && contentSize.isNotEmpty()) {
                 invalidateZoom(
                     target = Offset.Zero,
                     shift = Offset.Zero,
@@ -154,7 +155,7 @@ fun SketchesZoomableBox(
         if (animate && (currentScale.isRunning || currentOffsetX.isRunning || currentOffsetY.isRunning)) {
             return
         }
-        if (containerSize == Size.Zero || contentSize == Size.Zero) {
+        if (containerSize.isEmpty() || contentSize.isEmpty()) {
             return
         }
         val scale = currentScale.value

@@ -32,8 +32,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.MutableState
-import androidx.compose.runtime.RememberObserver
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.referentialEqualityPolicy
@@ -43,15 +41,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.draw.paint
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.geometry.isSpecified
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.DefaultAlpha
 import androidx.compose.ui.graphics.FilterQuality
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.layout.ContentScale
@@ -63,7 +54,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import coil3.Bitmap
 import coil3.BitmapImage
 import coil3.compose.asPainter
 import coil3.compose.rememberConstraintsSizeResolver
@@ -85,8 +75,11 @@ import com.github.yuriybudiyev.sketches.core.ui.components.ZoomState
 import com.github.yuriybudiyev.sketches.core.ui.components.media.common.MediaPreviewPlaceholder
 import com.github.yuriybudiyev.sketches.core.ui.components.rememberZoomState
 import com.github.yuriybudiyev.sketches.core.ui.dimens.LocalDimens
+import com.github.yuriybudiyev.sketches.core.ui.graphics.RecyclingBitmapPainter
+import com.github.yuriybudiyev.sketches.core.ui.graphics.RememberObserverPainterWrapper
 import com.github.yuriybudiyev.sketches.core.ui.graphics.solidColorBackground
 import com.github.yuriybudiyev.sketches.core.ui.graphics.withHighTransparency
+import com.github.yuriybudiyev.sketches.core.ui.utils.isNotEmpty
 
 @Composable
 fun SketchesThumbnailAsyncImage(
@@ -176,12 +169,12 @@ fun SketchesPreviewAsyncImage(
 ) {
     val context = LocalContext.current
     val contentAlpha = remember { Animatable(0F).apply { updateBounds(0F, 1F) } }
-    val imagePainter = remember { RememberObserverPainterWrapper() }
+    val painterWrapper = remember { RememberObserverPainterWrapper() }
     var placeholderVisible by remember { mutableStateOf(true) }
     var errorVisible by remember { mutableStateOf(false) }
     LaunchedEffect(data, context) {
         contentAlpha.snapTo(0F)
-        imagePainter.painter = null
+        painterWrapper.painter = null
         placeholderVisible = true
         errorVisible = false
         val imageRequest = ImageRequest.Builder(context)
@@ -195,9 +188,9 @@ fun SketchesPreviewAsyncImage(
             is SuccessResult -> {
                 val resultImage = imageResult.image
                 if (resultImage is BitmapImage) {
-                    imagePainter.painter = RecyclingBitmapPainter(resultImage.bitmap)
+                    painterWrapper.painter = RecyclingBitmapPainter(resultImage.bitmap)
                 } else {
-                    imagePainter.painter = resultImage.asPainter(context, FilterQuality.High)
+                    painterWrapper.painter = resultImage.asPainter(context, FilterQuality.High)
                 }
                 contentAlpha.animateTo(1F, slowAnimationSpec())
                 placeholderVisible = false
@@ -220,8 +213,8 @@ fun SketchesPreviewAsyncImage(
         if (placeholderVisible) {
             MediaPreviewPlaceholder(data)
         }
-        val imageSize = imagePainter.intrinsicSize
-        if (imageSize.isSpecified && imageSize.width > 0F && imageSize.height > 0F) {
+        val imageSize = painterWrapper.intrinsicSize
+        if (imageSize.isNotEmpty()) {
             val imageAspectRatio = imageSize.width / imageSize.height
             SketchesZoomableBox(
                 modifier = Modifier
@@ -240,7 +233,7 @@ fun SketchesPreviewAsyncImage(
                             matchHeightConstraintsFirst = imageAspectRatio < 1F,
                         )
                         .paint(
-                            painter = imagePainter,
+                            painter = painterWrapper,
                             sizeToIntrinsics = false,
                             contentScale = ContentScale.Fit,
                             alignment = Alignment.Center,
@@ -271,122 +264,4 @@ fun SketchesPreviewAsyncImage(
             }
         }
     }
-}
-
-private class RememberObserverPainterWrapper: Painter(), RememberObserver {
-
-    var painter: Painter?
-        get() = painterState.value
-        set(value) {
-            val current = painterState.value
-            if (value === current) {
-                return
-            }
-            painterState.value = value
-            if (isRemembered) {
-                if (current is RememberObserver) {
-                    current.onForgotten()
-                }
-                if (value is RememberObserver) {
-                    value.onRemembered()
-                }
-            }
-        }
-
-    override val intrinsicSize: Size
-        get() = painterState.value?.intrinsicSize ?: Size.Unspecified
-
-    override fun DrawScope.onDraw() {
-        painterState.value?.run {
-            draw(size, alpha, colorFilter)
-        }
-    }
-
-    override fun applyAlpha(alpha: Float): Boolean {
-        this.alpha = alpha
-        return true
-    }
-
-    override fun applyColorFilter(colorFilter: ColorFilter?): Boolean {
-        this.colorFilter = colorFilter
-        return true
-    }
-
-    override fun onRemembered() {
-        isRemembered = true
-        val painter = painterState.value
-        if (painter is RememberObserver) {
-            painter.onRemembered()
-        }
-    }
-
-    override fun onForgotten() {
-        isRemembered = false
-        val painter = painterState.value
-        painterState.value = null
-        if (painter is RememberObserver) {
-            painter.onForgotten()
-        }
-    }
-
-    override fun onAbandoned() {
-        isRemembered = false
-        val painter = painterState.value
-        painterState.value = null
-        if (painter is RememberObserver) {
-            painter.onAbandoned()
-        }
-    }
-
-    private var painterState: MutableState<Painter?> = mutableStateOf(null, referentialEqualityPolicy())
-    private var isRemembered: Boolean = false
-    private var alpha: Float = DefaultAlpha
-    private var colorFilter: ColorFilter? = null
-}
-
-private class RecyclingBitmapPainter(private val bitmap: Bitmap): Painter(), RememberObserver {
-
-    override val intrinsicSize: Size
-        get() = if (!bitmap.isRecycled) painter.intrinsicSize else Size.Unspecified
-
-    override fun DrawScope.onDraw() {
-        if (!bitmap.isRecycled) {
-            with(painter) {
-                draw(size, alpha, colorFilter)
-            }
-        }
-    }
-
-    override fun applyAlpha(alpha: Float): Boolean {
-        this.alpha = alpha
-        return true
-    }
-
-    override fun applyColorFilter(colorFilter: ColorFilter?): Boolean {
-        this.colorFilter = colorFilter
-        return true
-    }
-
-    override fun onRemembered() {
-        /* no-op */
-    }
-
-    override fun onForgotten() {
-        if (!bitmap.isRecycled) {
-            bitmap.recycle()
-        }
-    }
-
-    override fun onAbandoned() {
-        if (!bitmap.isRecycled) {
-            bitmap.recycle()
-        }
-    }
-
-    private val painter: BitmapPainter = BitmapPainter(
-        image = bitmap.asImageBitmap(),
-        filterQuality = FilterQuality.High,
-    )
-    private var alpha: Float = DefaultAlpha
-    private var colorFilter: ColorFilter? = null
 }

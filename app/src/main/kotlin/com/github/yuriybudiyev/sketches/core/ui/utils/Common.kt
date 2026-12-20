@@ -27,8 +27,10 @@ package com.github.yuriybudiyev.sketches.core.ui.utils
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.lazy.layout.LazyLayoutCacheWindow
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.Stable
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.isSpecified
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -39,24 +41,36 @@ enum class ScrollDirection {
     None,
 }
 
+@Stable
+fun Size.isNotEmpty(): Boolean =
+    isSpecified && width > 0F && height > 0F
+
+@Stable
+fun IntSize.isNotEmpty(): Boolean =
+    width > 0 && height > 0
+
+@Stable
 fun Size.mainAxis(orientation: Orientation): Float =
     when (orientation) {
         Orientation.Vertical -> height
         Orientation.Horizontal -> width
     }
 
+@Stable
 fun IntSize.mainAxis(orientation: Orientation): Int =
     when (orientation) {
         Orientation.Vertical -> height
         Orientation.Horizontal -> width
     }
 
+@Stable
 fun Offset.mainAxis(orientation: Orientation): Float =
     when (orientation) {
         Orientation.Vertical -> y
         Orientation.Horizontal -> x
     }
 
+@Stable
 fun IntOffset.mainAxis(orientation: Orientation): Int =
     when (orientation) {
         Orientation.Vertical -> y

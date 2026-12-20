@@ -29,7 +29,11 @@ import android.graphics.Shader
 import android.os.Build
 import androidx.annotation.FloatRange
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.RememberObserver
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.referentialEqualityPolicy
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -37,16 +41,19 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.DefaultAlpha
+import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.MeshGradientPainter
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.isSpecified
+import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.node.DrawModifierNode
@@ -55,6 +62,7 @@ import androidx.compose.ui.node.invalidateDraw
 import androidx.compose.ui.platform.InspectorInfo
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
+import coil3.Bitmap
 
 const val LowTransparencyAlpha: Float = 0.75F
 const val MediumTransparencyAlpha: Float = 0.35F
@@ -437,4 +445,122 @@ private class CutCircleShape: Shape {
 
     override fun toString(): String =
         "CutCircleShape"
+}
+
+class RememberObserverPainterWrapper: Painter(), RememberObserver {
+
+    var painter: Painter?
+        get() = painterState.value
+        set(value) {
+            val current = painterState.value
+            if (value === current) {
+                return
+            }
+            painterState.value = value
+            if (isRemembered) {
+                if (current is RememberObserver) {
+                    current.onForgotten()
+                }
+                if (value is RememberObserver) {
+                    value.onRemembered()
+                }
+            }
+        }
+
+    override val intrinsicSize: Size
+        get() = painterState.value?.intrinsicSize ?: Size.Unspecified
+
+    override fun DrawScope.onDraw() {
+        painterState.value?.run {
+            draw(size, alpha, colorFilter)
+        }
+    }
+
+    override fun applyAlpha(alpha: Float): Boolean {
+        this.alpha = alpha
+        return true
+    }
+
+    override fun applyColorFilter(colorFilter: ColorFilter?): Boolean {
+        this.colorFilter = colorFilter
+        return true
+    }
+
+    override fun onRemembered() {
+        isRemembered = true
+        val painter = painterState.value
+        if (painter is RememberObserver) {
+            painter.onRemembered()
+        }
+    }
+
+    override fun onForgotten() {
+        isRemembered = false
+        val painter = painterState.value
+        painterState.value = null
+        if (painter is RememberObserver) {
+            painter.onForgotten()
+        }
+    }
+
+    override fun onAbandoned() {
+        isRemembered = false
+        val painter = painterState.value
+        painterState.value = null
+        if (painter is RememberObserver) {
+            painter.onAbandoned()
+        }
+    }
+
+    private var painterState: MutableState<Painter?> = mutableStateOf(null, referentialEqualityPolicy())
+    private var isRemembered: Boolean = false
+    private var alpha: Float = DefaultAlpha
+    private var colorFilter: ColorFilter? = null
+}
+
+class RecyclingBitmapPainter(private val bitmap: Bitmap): Painter(), RememberObserver {
+
+    override val intrinsicSize: Size
+        get() = if (!bitmap.isRecycled) painter.intrinsicSize else Size.Unspecified
+
+    override fun DrawScope.onDraw() {
+        if (!bitmap.isRecycled) {
+            with(painter) {
+                draw(size, alpha, colorFilter)
+            }
+        }
+    }
+
+    override fun applyAlpha(alpha: Float): Boolean {
+        this.alpha = alpha
+        return true
+    }
+
+    override fun applyColorFilter(colorFilter: ColorFilter?): Boolean {
+        this.colorFilter = colorFilter
+        return true
+    }
+
+    override fun onRemembered() {
+        /* no-op */
+    }
+
+    override fun onForgotten() {
+        if (!bitmap.isRecycled) {
+            bitmap.recycle()
+        }
+    }
+
+    override fun onAbandoned() {
+        if (!bitmap.isRecycled) {
+            bitmap.recycle()
+        }
+    }
+
+    private val painter: BitmapPainter = BitmapPainter(
+        image = bitmap.asImageBitmap(),
+        filterQuality = FilterQuality.High,
+    )
+    private var alpha: Float = DefaultAlpha
+    private var colorFilter: ColorFilter? = null
 }

@@ -265,9 +265,7 @@ fun SketchesGroupingByMonthMediaFilesGrid(
                         modifier = Modifier
                             .defaultAnimateItem()
                             .onSizeChanged { size ->
-                                if (size != IntSize.Zero) {
-                                    spec.dateItemSize = size
-                                }
+                                spec.dateItemSize = size
                             },
                     )
                 }
@@ -302,9 +300,7 @@ fun SketchesGroupingByMonthMediaFilesGrid(
                         modifier = Modifier
                             .defaultAnimateItem()
                             .onSizeChanged { size ->
-                                if (size != IntSize.Zero) {
-                                    spec.mediaItemSize = size
-                                }
+                                spec.mediaItemSize = size
                             },
                     )
                 }
