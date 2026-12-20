@@ -12,6 +12,7 @@ androidx-concurrent = "1.3.0"
 androidx-lifecycle = "2.11.1"
 androidx-savedstate = "1.5.0"
 androidx-activity = "1.13.1"
+androidx-vectordrawable = "1.2.0"
 androidx-graphics-path = "1.1.0"
 androidx-graphics-shapes = "1.1.0"
 androidx-compose = "1.13.1"
@@ -33,6 +34,7 @@ androidx-test-junit = "1.3.0"
 androidx-test-espresso = "3.7.0"
 androidx-test-uiautomator = "2.4.1"
 androidx-tracing = "2.0.5"
+accompanist-drawablepainter = "0.37.3"
 ksp = "2.3.16"
 hilt = "2.61"
 guava = "33.8.0-android"
@@ -91,6 +93,8 @@ androidx-savedstate-compose = { group = "androidx.savedstate", name = "savedstat
 androidx-activity = { group = "androidx.activity", name = "activity", version.ref = "androidx-activity" }
 androidx-activity-compose = { group = "androidx.activity", name = "activity-compose", version.ref = "androidx-activity" }
 androidx-activity-ktx = { group = "androidx.activity", name = "activity-ktx", version.ref = "androidx-activity" }
+androidx-vectordrawable = { group = "androidx.vectordrawable", name = "vectordrawable", version.ref = "androidx-vectordrawable" }
+androidx-vectordrawable-animated = { group = "androidx.vectordrawable", name = "vectordrawable-animated", version.ref = "androidx-vectordrawable" }
 androidx-graphics-path = { group = "androidx.graphics", name = "graphics-path", version.ref = "androidx-graphics-path" }
 androidx-graphics-shapes = { group = "androidx.graphics", name = "graphics-shapes", version.ref = "androidx-graphics-shapes" }
 androidx-compose-runtime = { group = "androidx.compose.runtime", name = "runtime", version.ref = "androidx-compose" }
@@ -154,6 +158,7 @@ androidx-test-espresso = { group = "androidx.test.espresso", name = "espresso-co
 androidx-test-uiautomator = { group = "androidx.test.uiautomator", name = "uiautomator", version.ref = "androidx-test-uiautomator" }
 androidx-tracing = { group = "androidx.tracing", name = "tracing", version.ref = "androidx-tracing" }
 androidx-tracing-ktx = { group = "androidx.tracing", name = "tracing-ktx", version.ref = "androidx-tracing" }
+accompanist-drawablepainter = { group = "com.google.accompanist", name = "accompanist-drawablepainter", version.ref = "accompanist-drawablepainter" }
 hilt = { group = "com.google.dagger", name = "hilt-android", version.ref = "hilt" }
 hilt-test = { group = "com.google.dagger", name = "hilt-android-testing", version.ref = "hilt" }
 hilt-compiler = { group = "com.google.dagger", name = "hilt-compiler", version.ref = "hilt" }
@@ -226,6 +231,10 @@ androidx-activity = [
     "androidx-activity",
     "androidx-activity-compose",
     "androidx-activity-ktx",
+]
+androidx-vectordrawable = [
+    "androidx-vectordrawable",
+    "androidx-vectordrawable-animated",
 ]
 androidx-graphics = [
     "androidx-graphics-path",

@@ -39,6 +39,7 @@ android {
         versionCode = 188
         versionName = "1.8.8"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        vectorDrawables.useSupportLibrary = true
     }
 
     buildTypes {
@@ -85,6 +86,7 @@ dependencies {
     implementation(libs.bundles.androidx.lifecycle)
     implementation(libs.bundles.androidx.savedstate)
     implementation(libs.bundles.androidx.activity)
+    implementation(libs.bundles.androidx.vectordrawable)
     implementation(libs.bundles.androidx.graphics)
     implementation(libs.bundles.androidx.compose)
     implementation(libs.bundles.androidx.navigation3)
@@ -97,6 +99,7 @@ dependencies {
     implementation(libs.bundles.androidx.tracing)
     implementation(libs.bundles.hilt)
     implementation(libs.bundles.coil)
+    implementation(libs.accompanist.drawablepainter)
     implementation(libs.guava)
     implementation(libs.okio)
     ksp(libs.kotlin.metadata.jvm)

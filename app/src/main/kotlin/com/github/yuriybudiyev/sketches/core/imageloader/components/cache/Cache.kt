@@ -33,11 +33,13 @@ import android.graphics.BitmapFactory
 import android.os.Build
 import androidx.collection.LruCache
 import coil3.BitmapImage
+import coil3.DrawableImage
 import coil3.Extras
 import coil3.Image
 import coil3.asImage
 import coil3.decode.DataSource
 import coil3.disk.DiskCache
+import coil3.gif.MovieDrawable
 import coil3.intercept.Interceptor
 import coil3.request.ImageRequest
 import coil3.request.ImageResult
@@ -153,7 +155,14 @@ class LocalCacheInterceptor(
         }
         val result = chain.withSize(Size(requiredSize, requiredSize)).proceed()
         if (result is SuccessResult) {
-            val bitmap = result.image.toBitmap()
+            val image = result.image
+            if (image is DrawableImage) {
+                val drawable = image.drawable
+                if (drawable is MovieDrawable) {
+                    drawable.setBounds(0, 0, drawable.intrinsicWidth, drawable.intrinsicHeight)
+                }
+            }
+            val bitmap = image.toBitmap()
             val width = bitmap.width
             val height = bitmap.height
             val sampled = result.isSampled
