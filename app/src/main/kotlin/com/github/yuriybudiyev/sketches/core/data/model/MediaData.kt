@@ -33,4 +33,10 @@ import androidx.compose.runtime.Immutable
 data class MediaData(
     val uri: String,
     val version: Long,
-): Parcelable
+): Parcelable {
+
+    companion {
+
+        const val DefaultVersion: Long = Long.MIN_VALUE
+    }
+}

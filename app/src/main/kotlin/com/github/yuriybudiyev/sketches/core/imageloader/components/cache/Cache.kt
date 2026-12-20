@@ -106,23 +106,8 @@ class LocalCacheInterceptor(
             val version: Long
             diskCache.fileSystem.read(snapshot.metadata) {
                 val lines = readString(Charsets.UTF_8).lines()
-                val linesSize = lines.size
-                var sampledValue = true
-                if (linesSize >= 4) {
-                    val sampledLine = lines[3]
-                    if (sampledLine.isNotEmpty()) {
-                        sampledValue = sampledLine.toBoolean()
-                    }
-                }
-                sampled = sampledValue
-                var versionValue = Long.MIN_VALUE
-                if (linesSize >= 5) {
-                    val versionLine = lines[4]
-                    if (versionLine.isNotEmpty()) {
-                        versionValue = versionLine.toLong()
-                    }
-                }
-                version = versionValue
+                sampled = lines.getOrNull(3)?.toBooleanStrictOrNull() ?: true
+                version = lines.getOrNull(4)?.toLongOrNull() ?: MediaData.DefaultVersion
             }
             val bitmap = if (version == dataVersion) {
                 diskCache.fileSystem.read(snapshot.data) {
@@ -173,30 +158,34 @@ class LocalCacheInterceptor(
             val height = bitmap.height
             val sampled = result.isSampled
             diskCache.openEditor(dataUri)?.let { editor ->
-                diskCache.fileSystem.write(editor.metadata, mustCreate = false) {
-                    writeUtf8("$dataUri\n")
-                    writeUtf8("$width\n")
-                    writeUtf8("$height\n")
-                    writeUtf8("$sampled\n")
-                    writeUtf8("$dataVersion\n")
-                }
-                diskCache.fileSystem.write(editor.data, mustCreate = false) {
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                        bitmap.compress(
-                            Bitmap.CompressFormat.WEBP_LOSSY,
-                            DiskCacheImageQuality,
-                            outputStream(),
-                        )
-                    } else {
-                        @Suppress("DEPRECATION")
-                        bitmap.compress(
-                            Bitmap.CompressFormat.WEBP,
-                            DiskCacheImageQuality,
-                            outputStream(),
-                        )
+                try {
+                    diskCache.fileSystem.write(editor.metadata, mustCreate = false) {
+                        writeUtf8("$dataUri\n")
+                        writeUtf8("$width\n")
+                        writeUtf8("$height\n")
+                        writeUtf8("$sampled\n")
+                        writeUtf8("$dataVersion\n")
                     }
+                    diskCache.fileSystem.write(editor.data, mustCreate = false) {
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                            bitmap.compress(
+                                Bitmap.CompressFormat.WEBP_LOSSY,
+                                DiskCacheImageQuality,
+                                outputStream(),
+                            )
+                        } else {
+                            @Suppress("DEPRECATION")
+                            bitmap.compress(
+                                Bitmap.CompressFormat.WEBP,
+                                DiskCacheImageQuality,
+                                outputStream(),
+                            )
+                        }
+                    }
+                    editor.commit()
+                } catch (_: Exception) {
+                    editor.abort()
                 }
-                editor.commit()
             }
             val resultImage = bitmap.asImage(shareable = !bitmap.isMutable)
             resultImage.bitmap.prepareToDraw()

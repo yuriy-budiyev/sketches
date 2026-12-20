@@ -386,7 +386,7 @@ class MediaRepositoryImpl @Inject constructor(
                         size = cursor.getLongOrDefault(sizeColumn) { 0L },
                         data = MediaData(
                             uri = ContentUris.withAppendedId(contentUri, id).toString(),
-                            version = cursor.getLongOrDefault(versionColumn) { Long.MIN_VALUE },
+                            version = cursor.getLongOrDefault(versionColumn) { MediaData.DefaultVersion },
                         ),
                     ),
                 )
