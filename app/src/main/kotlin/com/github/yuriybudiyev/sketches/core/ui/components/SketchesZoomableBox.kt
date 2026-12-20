@@ -27,7 +27,7 @@ package com.github.yuriybudiyev.sketches.core.ui.components
 import kotlin.contracts.InvocationKind
 import kotlin.contracts.contract
 import kotlin.math.abs
-import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.collectLatest
@@ -50,6 +50,7 @@ import androidx.compose.foundation.layout.LayoutScopeMarker
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -146,11 +147,14 @@ fun SketchesZoomableBox(
             }
         }
     }
-    suspend fun CoroutineScope.toggleZoom(
-        offset: Offset = Offset.Zero,
+    suspend fun toggleZoom(
+        offset: Offset = containerSize.center,
         animate: Boolean = true,
     ) {
         if (animate && (currentScale.isRunning || currentOffsetX.isRunning || currentOffsetY.isRunning)) {
+            return
+        }
+        if (containerSize == Size.Zero || contentSize == Size.Zero) {
             return
         }
         val scale = currentScale.value
@@ -163,7 +167,7 @@ fun SketchesZoomableBox(
                 maximumValue = maxZoom,
             )
         } else {
-            target = Offset.Zero
+            target = containerSize.center
             newScale = 1F
         }
         invalidateZoom(
@@ -177,18 +181,17 @@ fun SketchesZoomableBox(
             newScale = newScale,
         ) { newScale, newOffsetX, newOffsetY ->
             if (animate) {
-                val scaleJob = launch {
-                    currentScale.animateTo(newScale, ZoomAnimationSpec)
+                coroutineScope {
+                    launch {
+                        currentScale.animateTo(newScale, ZoomAnimationSpec)
+                    }
+                    launch {
+                        currentOffsetX.animateTo(newOffsetX, ZoomAnimationSpec)
+                    }
+                    launch {
+                        currentOffsetY.animateTo(newOffsetY, ZoomAnimationSpec)
+                    }
                 }
-                val offsetXJob = launch {
-                    currentOffsetX.animateTo(newOffsetX, ZoomAnimationSpec)
-                }
-                val offsetYJob = launch {
-                    currentOffsetY.animateTo(newOffsetY, ZoomAnimationSpec)
-                }
-                scaleJob.join()
-                offsetXJob.join()
-                offsetYJob.join()
             } else {
                 currentScale.snapTo(newScale)
                 currentOffsetX.snapTo(newOffsetX)
@@ -198,13 +201,8 @@ fun SketchesZoomableBox(
     }
     LaunchedEffect(zoomState) {
         launch {
-            zoomState.toggleZoom.collectLatest { toggleZoom ->
+            zoomState.toggleZoomFlow.collectLatest { toggleZoom ->
                 toggleZoom(animate = toggleZoom.animate)
-            }
-        }
-        launch {
-            snapshotFlow { currentScale.value > 1F }.collect { zoomed ->
-                zoomState.isZoomed = zoomed
             }
         }
         launch {
@@ -277,15 +275,14 @@ fun SketchesZoomableBox(
             },
         contentAlignment = Alignment.Center,
     ) {
-        val scope = remember { SketchesZoomableBoxScopeImpl(this) }
+        val scope = remember {
+            SketchesZoomableBoxScopeImpl(this, currentScale, currentOffsetX, currentOffsetY)
+        }
         LaunchedEffect(Unit) {
             snapshotFlow { scope.contentSize }.collect { size ->
                 contentSize = size
             }
         }
-        scope.scale = currentScale.value
-        scope.offsetX = currentOffsetX.value
-        scope.offsetY = currentOffsetY.value
         scope.content()
     }
 }
@@ -319,30 +316,29 @@ private object Defaults {
 @Stable
 private class SketchesZoomableBoxScopeImpl(
     private val boxScope: BoxScope,
+    private val currentScale: Animatable<Float, *>,
+    private val currentOffsetX: Animatable<Float, *>,
+    private val currentOffsetY: Animatable<Float, *>,
 ): SketchesZoomableBoxScope {
-
-    var scale: Float by mutableFloatStateOf(Defaults.Scale)
-
-    var offsetX: Float by mutableFloatStateOf(Defaults.Offset)
-
-    var offsetY: Float by mutableFloatStateOf(Defaults.Offset)
 
     var contentSize: Size by mutableStateOf(Size.Zero)
 
     @Stable
     override fun Modifier.zoomable(): Modifier =
-        Modifier
+        this
             .align(Alignment.Center)
             .onSizeChanged { size ->
                 contentSize = size.toSize()
             }
             .graphicsLayer {
+                val offsetX = currentOffsetX.value
+                val offsetY = currentOffsetY.value
+                val scale = currentScale.value
                 translationX = offsetX
                 translationY = offsetY
                 scaleX = scale
                 scaleY = scale
             }
-            .then(this)
 
     @Stable
     override fun Modifier.align(alignment: Alignment): Modifier =
@@ -353,22 +349,25 @@ private class SketchesZoomableBoxScopeImpl(
         with(boxScope) { matchParentSize() }
 }
 
+@Stable
 private class ZoomStateImpl: ZoomState {
 
-    override var isZoomed: Boolean by mutableStateOf(false)
+    var scale: Float by mutableFloatStateOf(Defaults.Scale)
+
+    var offsetX: Float by mutableFloatStateOf(Defaults.Offset)
+
+    var offsetY: Float by mutableFloatStateOf(Defaults.Offset)
+
+    override val isZoomed: Boolean by computedStateOf { scale > 1F }
 
     override suspend fun toggleZoom(animate: Boolean) {
-        toggleZoom.emit(ToggleZoom(animate))
+        toggleZoomFlow.emit(ToggleZoom(animate))
     }
 
-    val toggleZoom: Flow<ToggleZoom>
+    val toggleZoomFlow: Flow<ToggleZoom>
         field: MutableSharedFlow<ToggleZoom> = MutableSharedFlow()
 
     data class ToggleZoom(val animate: Boolean)
-
-    var scale: Float = Defaults.Scale
-    var offsetX: Float = Defaults.Offset
-    var offsetY: Float = Defaults.Offset
 }
 
 @Parcelize
