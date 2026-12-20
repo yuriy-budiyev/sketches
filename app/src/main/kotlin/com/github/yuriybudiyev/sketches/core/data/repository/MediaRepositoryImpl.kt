@@ -34,7 +34,6 @@ import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.delay
@@ -44,6 +43,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combineTransform
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.nonCancellable
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -126,6 +126,7 @@ class MediaRepositoryImpl @Inject constructor(
             for (uri in uris) {
                 operations.add(ContentProviderOperation.newDelete(uri).build())
                 if (operations.size == chunkSize) {
+                    @Suppress("RETURN_VALUE_NOT_USED")
                     contentProviderMutex.withLock {
                         contentResolver.applyBatch(MediaStore.AUTHORITY, operations)
                     }
@@ -133,6 +134,7 @@ class MediaRepositoryImpl @Inject constructor(
                 }
             }
             if (operations.isNotEmpty()) {
+                @Suppress("RETURN_VALUE_NOT_USED")
                 contentProviderMutex.withLock {
                     contentResolver.applyBatch(MediaStore.AUTHORITY, operations)
                 }
@@ -181,7 +183,7 @@ class MediaRepositoryImpl @Inject constructor(
                 updateAllFilesJob?.cancel()
                 if (nonCancellable) {
                     updateAllFilesJob = repositoryScope.launch {
-                        withContext(NonCancellable) {
+                        nonCancellable {
                             delay(timeMillis = delayMillis)
                             updateMediaImpl()
                         }
