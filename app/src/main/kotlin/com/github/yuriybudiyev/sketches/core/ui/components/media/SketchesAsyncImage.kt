@@ -56,6 +56,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import coil3.BitmapImage
+import coil3.DrawableImage
 import coil3.Image
 import coil3.compose.asPainter
 import coil3.compose.rememberConstraintsSizeResolver
@@ -79,6 +80,7 @@ import com.github.yuriybudiyev.sketches.core.ui.components.rememberZoomState
 import com.github.yuriybudiyev.sketches.core.ui.dimens.LocalDimens
 import com.github.yuriybudiyev.sketches.core.ui.graphics.solidColorBackground
 import com.github.yuriybudiyev.sketches.core.ui.graphics.withHighTransparency
+import android.graphics.drawable.Animatable as AndroidAnimatable
 
 @Composable
 fun SketchesThumbnailAsyncImage(
@@ -201,11 +203,25 @@ fun SketchesPreviewAsyncImage(
     }
     DisposableEffect(image) {
         val currentImage = image
+        if (currentImage is DrawableImage) {
+            val drawable = currentImage.drawable
+            if (drawable is AndroidAnimatable) {
+                drawable.start()
+            }
+        }
         onDispose {
-            if (currentImage is BitmapImage) {
-                val bitmap = currentImage.bitmap
-                if (!bitmap.isRecycled) {
-                    bitmap.recycle()
+            when {
+                currentImage is DrawableImage -> {
+                    val drawable = currentImage.drawable
+                    if (drawable is AndroidAnimatable) {
+                        drawable.stop()
+                    }
+                }
+                currentImage is BitmapImage -> {
+                    val bitmap = currentImage.bitmap
+                    if (!bitmap.isRecycled) {
+                        bitmap.recycle()
+                    }
                 }
             }
         }
