@@ -100,6 +100,7 @@ dependencies {
     implementation(libs.bundles.hilt)
     implementation(libs.bundles.coil)
     implementation(libs.accompanist.drawablepainter)
+    implementation(libs.androidsvg)
     implementation(libs.guava)
     implementation(libs.okio)
     ksp(libs.kotlin.metadata.jvm)
