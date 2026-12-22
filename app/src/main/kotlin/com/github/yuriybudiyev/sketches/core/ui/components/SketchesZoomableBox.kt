@@ -27,6 +27,8 @@ package com.github.yuriybudiyev.sketches.core.ui.components
 import kotlin.contracts.InvocationKind
 import kotlin.contracts.contract
 import kotlin.math.abs
+import kotlin.math.min
+import kotlin.math.sqrt
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -99,7 +101,7 @@ fun SketchesZoomableBox(
         from = 1.0,
         fromInclusive = true,
     )
-    doubleTapZoom: Float = 4F,
+    doubleTapZoom: Float = 3F,
     content: @Composable SketchesZoomableBoxScope.() -> Unit,
 ) {
     require(zoomState is ZoomStateImpl) {
@@ -163,10 +165,7 @@ fun SketchesZoomableBox(
         val newScale: Float
         if (scale == 1F) {
             target = offset
-            newScale = (containerSize.area / contentSize.area).fastCoerceIn(
-                minimumValue = doubleTapZoom,
-                maximumValue = maxZoom,
-            )
+            newScale = min(doubleTapZoom * sqrt(containerSize.area / contentSize.area), maxZoom)
         } else {
             target = containerSize.center
             newScale = 1F
@@ -395,7 +394,7 @@ private object ZoomStateImplSaver: Saver<ZoomStateImpl, ZoomStateImplConfig> {
         }
 }
 
-@get:Stable
+@Stable
 private inline val Size.area: Float
     get() = width * height
 
