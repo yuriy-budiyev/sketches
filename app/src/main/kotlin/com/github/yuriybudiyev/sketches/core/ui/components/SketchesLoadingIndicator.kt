@@ -26,11 +26,9 @@ package com.github.yuriybudiyev.sketches.core.ui.components
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.NonRestartableComposable
 import androidx.compose.ui.Modifier
 
 @Composable
-@NonRestartableComposable
 fun SketchesLoadingIndicator(modifier: Modifier = Modifier) {
     Box(modifier = modifier)
 }
