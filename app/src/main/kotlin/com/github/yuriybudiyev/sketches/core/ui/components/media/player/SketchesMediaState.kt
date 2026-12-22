@@ -670,6 +670,7 @@ private inline fun Player.withCheck(
     }
 }
 
+@IgnorableReturnValue
 private inline fun <T> Player.withCheck(
     @Player.Command
     command: Int,
