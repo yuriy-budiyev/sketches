@@ -99,7 +99,7 @@ fun SketchesZoomableBox(
         from = 1.0,
         fromInclusive = true,
     )
-    doubleTapZoom: Float = 2F,
+    doubleTapZoom: Float = 4F,
     content: @Composable SketchesZoomableBoxScope.() -> Unit,
 ) {
     require(zoomState is ZoomStateImpl) {
