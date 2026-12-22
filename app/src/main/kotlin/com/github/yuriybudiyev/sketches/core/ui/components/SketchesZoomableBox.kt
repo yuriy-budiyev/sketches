@@ -130,18 +130,28 @@ fun SketchesZoomableBox(
             )
         }
     }
-    LaunchedEffect(Unit) {
+    LaunchedEffect(zoomState) {
         snapshotFlow { containerSize to contentSize }.collect { [containerSize, contentSize] ->
             if (containerSize.isNotEmpty() && contentSize.isNotEmpty()) {
+                val oldScaleModifier = zoomState.scaleModifier
+                val newScaleModifier = sqrt(containerSize.area / contentSize.area)
+                zoomState.scaleModifier = newScaleModifier
+                val oldScale = currentScale.value
+                val newScale: Float
+                if (oldScale == 1F || oldScaleModifier == 0F || oldScaleModifier == newScaleModifier) {
+                    newScale = oldScale
+                } else {
+                    newScale = oldScale * newScaleModifier / oldScaleModifier
+                }
                 invalidateZoom(
-                    target = Offset.Zero,
+                    target = containerSize.center,
                     shift = Offset.Zero,
                     containerSize = containerSize,
                     contentSize = contentSize,
-                    currentScale = currentScale.value,
+                    currentScale = oldScale,
                     currentOffsetX = currentOffsetX.value,
                     currentOffsetY = currentOffsetY.value,
-                    newScale = currentScale.value,
+                    newScale = newScale,
                 ) { newScale, newOffsetX, newOffsetY ->
                     currentScale.snapTo(newScale)
                     currentOffsetX.snapTo(newOffsetX)
@@ -307,12 +317,6 @@ sealed interface ZoomState {
     suspend fun toggleZoom(animate: Boolean = true)
 }
 
-private object Defaults {
-
-    const val Scale: Float = 1F
-    const val Offset: Float = 0F
-}
-
 @Stable
 private class SketchesZoomableBoxScopeImpl(
     private val boxScope: BoxScope,
@@ -352,11 +356,13 @@ private class SketchesZoomableBoxScopeImpl(
 @Stable
 private class ZoomStateImpl: ZoomState {
 
-    var scale: Float by mutableFloatStateOf(Defaults.Scale)
+    var scale: Float by mutableFloatStateOf(1F)
 
-    var offsetX: Float by mutableFloatStateOf(Defaults.Offset)
+    var scaleModifier: Float by mutableFloatStateOf(0F)
 
-    var offsetY: Float by mutableFloatStateOf(Defaults.Offset)
+    var offsetX: Float by mutableFloatStateOf(0F)
+
+    var offsetY: Float by mutableFloatStateOf(0F)
 
     override val isZoomed: Boolean by computedStateOf { scale > 1F }
 
@@ -373,6 +379,7 @@ private class ZoomStateImpl: ZoomState {
 @Parcelize
 private data class ZoomStateImplConfig(
     val scale: Float,
+    val scaleModifier: Float,
     val offsetX: Float,
     val offsetY: Float,
 ): Parcelable
@@ -382,6 +389,7 @@ private object ZoomStateImplSaver: Saver<ZoomStateImpl, ZoomStateImplConfig> {
     override fun SaverScope.save(value: ZoomStateImpl): ZoomStateImplConfig =
         ZoomStateImplConfig(
             scale = value.scale,
+            scaleModifier = value.scaleModifier,
             offsetX = value.offsetX,
             offsetY = value.offsetY,
         )
@@ -389,6 +397,7 @@ private object ZoomStateImplSaver: Saver<ZoomStateImpl, ZoomStateImplConfig> {
     override fun restore(value: ZoomStateImplConfig): ZoomStateImpl =
         ZoomStateImpl().apply {
             scale = value.scale
+            scaleModifier = value.scaleModifier
             offsetX = value.offsetX
             offsetY = value.offsetY
         }

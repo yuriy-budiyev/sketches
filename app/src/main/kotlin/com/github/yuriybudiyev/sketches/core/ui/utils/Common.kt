@@ -30,7 +30,6 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.geometry.isSpecified
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -42,12 +41,9 @@ enum class ScrollDirection {
 }
 
 @Stable
-fun Size.isNotEmpty(): Boolean =
-    isSpecified && width > 0F && height > 0F
-
-@Stable
-fun IntSize.isNotEmpty(): Boolean =
-    width > 0 && height > 0
+@Suppress("NOTHING_TO_INLINE")
+inline fun Size.isNotEmpty(): Boolean =
+    !isEmpty()
 
 @Stable
 fun Size.mainAxis(orientation: Orientation): Float =
