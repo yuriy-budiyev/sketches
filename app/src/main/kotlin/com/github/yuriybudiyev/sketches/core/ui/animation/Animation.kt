@@ -41,11 +41,11 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 
-const val DefaultSpringStiffness: Float = 800F
+const val DefaultSpringStiffness: Float = 900F
 const val DefaultSpringDampingRatio: Float = 1F
 const val FastSpringStiffness: Float = 1200F
 const val FastSpringDampingRatio: Float = 1F
-const val SlowSpringStiffness: Float = 400F
+const val SlowSpringStiffness: Float = 600F
 const val SlowSpringDampingRatio: Float = 1F
 
 @Stable
