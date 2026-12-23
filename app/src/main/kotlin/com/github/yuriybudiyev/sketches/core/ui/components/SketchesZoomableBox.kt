@@ -27,7 +27,6 @@ package com.github.yuriybudiyev.sketches.core.ui.components
 import kotlin.contracts.InvocationKind
 import kotlin.contracts.contract
 import kotlin.math.abs
-import kotlin.math.min
 import kotlin.math.sqrt
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
@@ -77,8 +76,10 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.util.fastAny
+import androidx.compose.ui.util.fastCoerceAtMost
 import androidx.compose.ui.util.fastCoerceIn
 import androidx.compose.ui.util.fastForEach
+import com.github.yuriybudiyev.sketches.core.platform.log.logDebug
 import com.github.yuriybudiyev.sketches.core.ui.animation.DefaultSpringDampingRatio
 import com.github.yuriybudiyev.sketches.core.ui.animation.DefaultSpringStiffness
 import com.github.yuriybudiyev.sketches.core.ui.utils.isNotEmpty
@@ -96,7 +97,7 @@ fun SketchesZoomableBox(
         from = 1.0,
         fromInclusive = true,
     )
-    maxZoom: Float = 20F,
+    maxZoom: Float = 30F,
     @FloatRange(
         from = 1.0,
         fromInclusive = true,
@@ -141,7 +142,7 @@ fun SketchesZoomableBox(
                 if (oldScale == 1F || oldScaleModifier == 0F || oldScaleModifier == newScaleModifier) {
                     newScale = oldScale
                 } else {
-                    newScale = oldScale * newScaleModifier / oldScaleModifier
+                    newScale = (oldScale * newScaleModifier / oldScaleModifier).fastCoerceAtMost(maxZoom)
                 }
                 invalidateZoom(
                     target = containerSize.center,
@@ -175,7 +176,7 @@ fun SketchesZoomableBox(
         val newScale: Float
         if (scale == 1F) {
             target = offset
-            newScale = min(doubleTapZoom * sqrt(containerSize.area / contentSize.area), maxZoom)
+            newScale = (doubleTapZoom * sqrt(containerSize.area / contentSize.area)).fastCoerceAtMost(maxZoom)
         } else {
             target = containerSize.center
             newScale = 1F
@@ -443,6 +444,7 @@ private inline fun invalidateZoom(
     } else {
         0F
     }
+    logDebug { "invalidateZoom: $newScale" }
     invalidate(
         newScale,
         newOffsetX,
