@@ -79,7 +79,6 @@ import androidx.compose.ui.util.fastAny
 import androidx.compose.ui.util.fastCoerceAtMost
 import androidx.compose.ui.util.fastCoerceIn
 import androidx.compose.ui.util.fastForEach
-import com.github.yuriybudiyev.sketches.core.platform.log.logDebug
 import com.github.yuriybudiyev.sketches.core.ui.animation.DefaultSpringDampingRatio
 import com.github.yuriybudiyev.sketches.core.ui.animation.DefaultSpringStiffness
 import com.github.yuriybudiyev.sketches.core.ui.utils.isNotEmpty
@@ -444,7 +443,6 @@ private inline fun invalidateZoom(
     } else {
         0F
     }
-    logDebug { "invalidateZoom: $newScale" }
     invalidate(
         newScale,
         newOffsetX,
