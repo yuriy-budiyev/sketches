@@ -96,7 +96,7 @@ fun SketchesZoomableBox(
         from = 1.0,
         fromInclusive = true,
     )
-    maxZoom: Float = 20F,
+    maxZoom: Float = 30F,
     @FloatRange(
         from = 1.0,
         fromInclusive = true,
