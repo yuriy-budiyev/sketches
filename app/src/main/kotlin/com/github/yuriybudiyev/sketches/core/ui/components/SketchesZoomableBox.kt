@@ -123,11 +123,8 @@ fun SketchesZoomableBox(
     val currentOffsetX = remember(zoomState) { Animatable(zoomState.offsetX) }
     val currentOffsetY = remember(zoomState) { Animatable(zoomState.offsetY) }
     LaunchedEffect(Unit) {
-        snapshotFlow { maxZoom }.collect { scale ->
-            currentScale.updateBounds(
-                1F,
-                scale,
-            )
+        snapshotFlow { maxZoom }.collect { maxZoom ->
+            currentScale.updateBounds(1F, maxZoom)
         }
     }
     LaunchedEffect(zoomState) {
