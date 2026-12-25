@@ -37,7 +37,9 @@ import kotlinx.parcelize.Parcelize
 import android.os.Parcelable
 import androidx.annotation.FloatRange
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.SpringSpec
+import androidx.compose.animation.core.VectorConverter
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculateCentroid
@@ -79,9 +81,62 @@ import androidx.compose.ui.util.fastAny
 import androidx.compose.ui.util.fastCoerceAtMost
 import androidx.compose.ui.util.fastCoerceIn
 import androidx.compose.ui.util.fastForEach
+import androidx.compose.ui.util.lerp
 import com.github.yuriybudiyev.sketches.core.ui.animation.DefaultSpringDampingRatio
 import com.github.yuriybudiyev.sketches.core.ui.animation.DefaultSpringStiffness
 import com.github.yuriybudiyev.sketches.core.ui.utils.isNotEmpty
+
+@Stable
+sealed interface SketchesZoomableBoxState {
+
+    val isZoomed: Boolean
+
+    fun zoom()
+
+    fun unzoom()
+}
+
+@Stable
+private class SketchesZoomableBoxStateImpl {
+
+    var scale: Float by mutableFloatStateOf(1F)
+
+    var offsetX: Float by mutableFloatStateOf(0F)
+
+    var offsetY: Float by mutableFloatStateOf(0F)
+
+    suspend fun animateTo(newScale: Float, newOffsetX: Float, newOffsetY: Float) {
+        val oldScale = scale
+        val oldOffsetX = offsetX
+        val oldOffsetY = offsetY
+        animatable.snapTo(0F)
+        animatable.animateTo(1F, animationSpec) {
+            scale = lerp(oldScale, newScale, value)
+            offsetX = lerp(oldOffsetX, newOffsetX, value)
+            offsetY = lerp(oldOffsetY, newOffsetY, value)
+        }
+    }
+
+    private val animatable: Animatable<Float, AnimationVector1D> =
+        Animatable(
+            initialValue = 0F,
+            typeConverter = Float.VectorConverter,
+            visibilityThreshold = ZoomVisibilityThreshold,
+            label = "ZoomAnimatable",
+        )
+
+    private val animationSpec: SpringSpec<Float> =
+        SpringSpec(
+            dampingRatio = DefaultSpringDampingRatio,
+            stiffness = DefaultSpringStiffness,
+            visibilityThreshold = ZoomVisibilityThreshold,
+        )
+
+    companion {
+
+        private const val ZoomVisibilityThreshold: Float = 0.001F
+    }
+}
 
 @Composable
 fun rememberZoomState(): ZoomState =
