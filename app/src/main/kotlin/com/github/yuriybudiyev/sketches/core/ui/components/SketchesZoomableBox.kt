@@ -28,6 +28,7 @@ import kotlin.contracts.InvocationKind
 import kotlin.contracts.contract
 import kotlin.math.abs
 import kotlin.math.sqrt
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -98,7 +99,7 @@ sealed interface SketchesZoomableBoxState {
 }
 
 @Stable
-private class SketchesZoomableBoxStateImpl {
+private class SketchesZoomableBoxStateImpl(private val coroutineScope: CoroutineScope) {
 
     var scale: Float
         get() = scaleState.floatValue
@@ -118,16 +119,18 @@ private class SketchesZoomableBoxStateImpl {
             offsetYState.floatValue = value
         }
 
-    suspend fun animateTo(newScale: Float, newOffsetX: Float, newOffsetY: Float) {
-        val oldScale = scaleState.floatValue
-        val oldOffsetX = offsetXState.floatValue
-        val oldOffsetY = offsetYState.floatValue
-        animatable.snapTo(0F)
-        animatable.animateTo(1F, animationSpec) {
-            val fraction = value
-            scaleState.floatValue = lerp(oldScale, newScale, fraction)
-            offsetXState.floatValue = lerp(oldOffsetX, newOffsetX, fraction)
-            offsetYState.floatValue = lerp(oldOffsetY, newOffsetY, fraction)
+    fun animateTo(newScale: Float, newOffsetX: Float, newOffsetY: Float) {
+        coroutineScope.launch {
+            val oldScale = scaleState.floatValue
+            val oldOffsetX = offsetXState.floatValue
+            val oldOffsetY = offsetYState.floatValue
+            animatable.snapTo(0F)
+            animatable.animateTo(1F, animationSpec) {
+                val fraction = value
+                scaleState.floatValue = lerp(oldScale, newScale, fraction)
+                offsetXState.floatValue = lerp(oldOffsetX, newOffsetX, fraction)
+                offsetYState.floatValue = lerp(oldOffsetY, newOffsetY, fraction)
+            }
         }
     }
 
