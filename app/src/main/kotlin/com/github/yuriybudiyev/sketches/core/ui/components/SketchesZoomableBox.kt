@@ -126,8 +126,8 @@ private class SketchesZoomableBoxStateImpl {
         animatable.animateTo(1F, animationSpec) {
             val fraction = value
             scaleState.floatValue = lerp(oldScale, newScale, fraction)
-            offsetXState.floatValue = lerp(oldOffsetX, newOffsetX, value)
-            offsetYState.floatValue = lerp(oldOffsetY, newOffsetY, value)
+            offsetXState.floatValue = lerp(oldOffsetX, newOffsetX, fraction)
+            offsetYState.floatValue = lerp(oldOffsetY, newOffsetY, fraction)
         }
     }
 
