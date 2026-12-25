@@ -52,6 +52,7 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.LayoutScopeMarker
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableFloatState
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.getValue
@@ -99,23 +100,42 @@ sealed interface SketchesZoomableBoxState {
 @Stable
 private class SketchesZoomableBoxStateImpl {
 
-    var scale: Float by mutableFloatStateOf(1F)
+    var scale: Float
+        get() = scaleState.floatValue
+        set(value) {
+            scaleState.floatValue = value
+        }
 
-    var offsetX: Float by mutableFloatStateOf(0F)
+    var offsetX: Float
+        get() = offsetXState.floatValue
+        set(value) {
+            offsetXState.floatValue = value
+        }
 
-    var offsetY: Float by mutableFloatStateOf(0F)
+    var offsetY: Float
+        get() = offsetYState.floatValue
+        set(value) {
+            offsetYState.floatValue = value
+        }
 
     suspend fun animateTo(newScale: Float, newOffsetX: Float, newOffsetY: Float) {
-        val oldScale = scale
-        val oldOffsetX = offsetX
-        val oldOffsetY = offsetY
+        val oldScale = scaleState.floatValue
+        val oldOffsetX = offsetXState.floatValue
+        val oldOffsetY = offsetYState.floatValue
         animatable.snapTo(0F)
         animatable.animateTo(1F, animationSpec) {
-            scale = lerp(oldScale, newScale, value)
-            offsetX = lerp(oldOffsetX, newOffsetX, value)
-            offsetY = lerp(oldOffsetY, newOffsetY, value)
+            val fraction = value
+            scaleState.floatValue = lerp(oldScale, newScale, fraction)
+            offsetXState.floatValue = lerp(oldOffsetX, newOffsetX, value)
+            offsetYState.floatValue = lerp(oldOffsetY, newOffsetY, value)
         }
     }
+
+    private var scaleState: MutableFloatState = mutableFloatStateOf(1F)
+
+    private var offsetXState: MutableFloatState = mutableFloatStateOf(0F)
+
+    private var offsetYState: MutableFloatState = mutableFloatStateOf(0F)
 
     private val animatable: Animatable<Float, AnimationVector1D> =
         Animatable(
