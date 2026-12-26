@@ -182,14 +182,6 @@ sealed interface SketchesZoomableBoxScope: BoxScope {
 }
 
 @Stable
-sealed interface ZoomState {
-
-    val isZoomed: Boolean
-
-    suspend fun toggleZoom(animate: Boolean = true)
-}
-
-@Stable
 private class SketchesZoomableBoxScopeImpl(
     private val boxScope: BoxScope,
     private val state: SketchesZoomableBoxStateImpl,
