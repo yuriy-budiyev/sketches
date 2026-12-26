@@ -64,6 +64,7 @@ import androidx.compose.runtime.saveable.SaverScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.structuralEqualityPolicy
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -148,6 +149,16 @@ private class SketchesZoomableBoxStateImpl(
     val offsetY: Float
         get() = offsetYState.floatValue
 
+    var containerSize: Size by mutableStateOf(Size.Zero, structuralEqualityPolicy())
+
+    var contentSize: Size by mutableStateOf(Size.Zero, structuralEqualityPolicy())
+
+    var scaleModifier: Float
+        get() = scaleModifierState.floatValue
+        set(value) {
+            scaleModifierState.floatValue = value
+        }
+
     fun snapTo(newScale: Float, newOffsetX: Float, newOffsetY: Float) {
         coroutineScope.launch {
             if (animatable.isRunning) {
@@ -176,13 +187,15 @@ private class SketchesZoomableBoxStateImpl(
 
     private val maxZoomState: MutableFloatState = mutableFloatStateOf(30F)
 
-    private val doubleTapZoomState: MutableFloatState = mutableFloatStateOf(1F)
+    private val doubleTapZoomState: MutableFloatState = mutableFloatStateOf(3F)
 
     private val scaleState: MutableFloatState = mutableFloatStateOf(1F)
 
     private val offsetXState: MutableFloatState = mutableFloatStateOf(0F)
 
     private val offsetYState: MutableFloatState = mutableFloatStateOf(0F)
+
+    private val scaleModifierState: MutableFloatState = mutableFloatStateOf(0F)
 
     private val animatable: Animatable<Float, AnimationVector1D> =
         Animatable(
@@ -220,15 +233,12 @@ fun SketchesZoomableBox(
         "state should be obtained only by call to rememberSketchesZoomableBoxState"
     }
     val onTap by rememberUpdatedState(onTap)
-    var containerSize by remember { mutableStateOf(Size.Zero) }
-    var contentSize by remember { mutableStateOf(Size.Zero) }
-    var scaleModifier by rememberSaveable { mutableFloatStateOf(0F) }
     LaunchedEffect(state) {
-        snapshotFlow { containerSize to contentSize }.collect { [containerSize, contentSize] ->
+        snapshotFlow { state.containerSize to state.contentSize }.collect { [containerSize, contentSize] ->
             if (containerSize.isNotEmpty() && contentSize.isNotEmpty()) {
-                val oldScaleModifier = scaleModifier
+                val oldScaleModifier = state.scaleModifier
                 val newScaleModifier = sqrt(containerSize.area / contentSize.area)
-                scaleModifier = newScaleModifier
+                state.scaleModifier = newScaleModifier
                 val oldScale = state.scale
                 val newScale: Float
                 if (oldScale == 1F || oldScaleModifier == 0F || oldScaleModifier == newScaleModifier) {
@@ -252,10 +262,10 @@ fun SketchesZoomableBox(
         }
     }
     fun toggleZoom(
-        offset: Offset = containerSize.center,
+        offset: Offset = state.containerSize.center,
         animate: Boolean = true,
     ) {
-        if (containerSize.isEmpty() || contentSize.isEmpty()) {
+        if (state.containerSize.isEmpty() || state.contentSize.isEmpty()) {
             return
         }
         val scale = state.scale
@@ -263,17 +273,17 @@ fun SketchesZoomableBox(
         val newScale: Float
         if (scale == 1F) {
             target = offset
-            newScale = (state.doubleTapZoom * sqrt(containerSize.area / contentSize.area))
+            newScale = (state.doubleTapZoom * sqrt(state.containerSize.area / state.contentSize.area))
                 .fastCoerceAtMost(state.maxZoom)
         } else {
-            target = containerSize.center
+            target = state.containerSize.center
             newScale = 1F
         }
         invalidateZoom(
             target = target,
             shift = Offset.Zero,
-            containerSize = containerSize,
-            contentSize = contentSize,
+            containerSize = state.containerSize,
+            contentSize = state.contentSize,
             currentScale = scale,
             currentOffsetX = state.offsetX,
             currentOffsetY = state.offsetY,
@@ -289,7 +299,7 @@ fun SketchesZoomableBox(
     Box(
         modifier = modifier
             .onSizeChanged { size ->
-                containerSize = size.toSize()
+                state.containerSize = size.toSize()
             }
             .clipToBounds()
             .pointerInput(state) {
@@ -299,8 +309,8 @@ fun SketchesZoomableBox(
                         invalidateZoom(
                             target = centroid,
                             shift = pan,
-                            containerSize = containerSize,
-                            contentSize = contentSize,
+                            containerSize = state.containerSize,
+                            contentSize = state.contentSize,
                             currentScale = scale,
                             currentOffsetX = state.offsetX,
                             currentOffsetY = state.offsetY,
@@ -337,11 +347,6 @@ fun SketchesZoomableBox(
         val scope = remember(state) {
             SketchesZoomableBoxScopeImpl(this, state)
         }
-        LaunchedEffect(scope) {
-            snapshotFlow { scope.contentSize }.collect { size ->
-                contentSize = size
-            }
-        }
         scope.content()
     }
 }
@@ -372,14 +377,12 @@ private class SketchesZoomableBoxScopeImpl(
     private val state: SketchesZoomableBoxStateImpl,
 ): SketchesZoomableBoxScope {
 
-    var contentSize: Size by mutableStateOf(Size.Zero)
-
     @Stable
     override fun Modifier.zoomable(): Modifier =
         this
             .align(Alignment.Center)
             .onSizeChanged { size ->
-                contentSize = size.toSize()
+                state.contentSize = size.toSize()
             }
             .graphicsLayer {
                 val offsetX = state.offsetX
