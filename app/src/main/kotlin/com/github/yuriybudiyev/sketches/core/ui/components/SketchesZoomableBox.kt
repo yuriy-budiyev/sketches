@@ -29,8 +29,6 @@ import kotlin.contracts.contract
 import kotlin.math.abs
 import kotlin.math.sqrt
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.launch
 import kotlinx.parcelize.Parcelize
 import android.os.Parcelable
@@ -63,7 +61,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.SaverScope
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -91,7 +88,9 @@ import com.github.yuriybudiyev.sketches.core.ui.animation.DefaultSpringStiffness
 fun rememberSketchesZoomableBoxState(
     coroutineScope: CoroutineScope = rememberCoroutineScope(),
 ): SketchesZoomableBoxState =
-    remember(coroutineScope) { SketchesZoomableBoxStateImpl(coroutineScope) }
+    rememberSaveable(coroutineScope, saver = SketchesZoomableBoxStateImplSaver(coroutineScope)) {
+        SketchesZoomableBoxStateImpl(coroutineScope)
+    }
 
 @Stable
 sealed interface SketchesZoomableBoxState {
@@ -105,6 +104,121 @@ sealed interface SketchesZoomableBoxState {
     fun zoom()
 
     fun unzoom()
+}
+
+@Composable
+fun SketchesZoomableBox(
+    modifier: Modifier = Modifier,
+    state: SketchesZoomableBoxState = rememberSketchesZoomableBoxState(),
+    onTap: (() -> Unit)? = null,
+    content: @Composable SketchesZoomableBoxScope.() -> Unit,
+) {
+    require(state is SketchesZoomableBoxStateImpl) {
+        "state should be obtained only by call to rememberSketchesZoomableBoxState"
+    }
+    val onTap by rememberUpdatedState(onTap)
+    Box(
+        modifier = modifier
+            .onSizeChanged { size ->
+                state.containerSize = size.toSize()
+            }
+            .clipToBounds()
+            .pointerInput(state) {
+                detectTransformGestures(
+                    onGesture = { centroid, pan, zoom ->
+                        val scale = state.scale
+                        invalidateZoom(
+                            target = centroid,
+                            shift = pan,
+                            containerSize = state.containerSize,
+                            contentSize = state.contentSize,
+                            currentScale = scale,
+                            currentOffsetX = state.offsetX,
+                            currentOffsetY = state.offsetY,
+                            newScale = (scale * zoom).fastCoerceIn(
+                                minimumValue = 1F,
+                                maximumValue = state.maxZoom,
+                            ),
+                        ) { newScale, newOffsetX, newOffsetY ->
+                            state.snapTo(newScale, newOffsetX, newOffsetY)
+                        }
+                    },
+                    onPointerInputChange = { change ->
+                        if (state.scale > 1F) {
+                            change.consume()
+                        }
+                    },
+                )
+            }
+            .pointerInput(state) {
+                detectTapGestures(
+                    onDoubleTap = { tapOffset ->
+                        state.toggleZoom(tapOffset)
+                    },
+                    onTap = {
+                        onTap?.invoke()
+                    },
+                )
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        val scope = remember(state) {
+            SketchesZoomableBoxScopeImpl(this, state)
+        }
+        scope.content()
+    }
+}
+
+@Stable
+@LayoutScopeMarker
+sealed interface SketchesZoomableBoxScope: BoxScope {
+
+    /**
+     * Connects the element with [SketchesZoomableBox] to enable zoom.
+     * Only one element in the scope can be zoomable.
+     */
+    @Stable
+    fun Modifier.zoomable(): Modifier
+}
+
+@Stable
+sealed interface ZoomState {
+
+    val isZoomed: Boolean
+
+    suspend fun toggleZoom(animate: Boolean = true)
+}
+
+@Stable
+private class SketchesZoomableBoxScopeImpl(
+    private val boxScope: BoxScope,
+    private val state: SketchesZoomableBoxStateImpl,
+): SketchesZoomableBoxScope {
+
+    @Stable
+    override fun Modifier.zoomable(): Modifier =
+        this
+            .align(Alignment.Center)
+            .onSizeChanged { size ->
+                state.contentSize = size.toSize()
+            }
+            .graphicsLayer {
+                val offsetX = state.offsetX
+                val offsetY = state.offsetY
+                val scale = state.scale
+                translationX = offsetX
+                translationY = offsetY
+                scaleX = scale
+                scaleY = scale
+            }
+
+    @Stable
+    override fun Modifier.align(alignment: Alignment): Modifier =
+        with(boxScope) { align(alignment) }
+
+    @Stable
+    override fun Modifier.matchParentSize(): Modifier =
+        with(boxScope) { matchParentSize() }
 }
 
 @Stable
@@ -320,176 +434,47 @@ private class SketchesZoomableBoxStateImpl(
 
         private const val ZoomVisibilityThreshold: Float = 0.001F
     }
-}
 
-@Composable
-fun rememberZoomState(): ZoomState =
-    rememberSaveable(saver = ZoomStateImplSaver) { ZoomStateImpl() }
+    fun getConfig(): SketchesZoomableBoxStateImplConfig =
+        SketchesZoomableBoxStateImplConfig(
+            maxZoom = maxZoomState.floatValue,
+            doubleTapZoom = doubleTapZoomState.floatValue,
+            scale = scaleState.floatValue,
+            scaleModifier = scaleModifierState.floatValue,
+            offsetX = offsetXState.floatValue,
+            offsetY = offsetYState.floatValue,
+        )
 
-@Composable
-fun SketchesZoomableBox(
-    modifier: Modifier = Modifier,
-    state: SketchesZoomableBoxState = rememberSketchesZoomableBoxState(),
-    onTap: (() -> Unit)? = null,
-    content: @Composable SketchesZoomableBoxScope.() -> Unit,
-) {
-    require(state is SketchesZoomableBoxStateImpl) {
-        "state should be obtained only by call to rememberSketchesZoomableBoxState"
-    }
-    val onTap by rememberUpdatedState(onTap)
-    Box(
-        modifier = modifier
-            .onSizeChanged { size ->
-                state.containerSize = size.toSize()
-            }
-            .clipToBounds()
-            .pointerInput(state) {
-                detectTransformGestures(
-                    onGesture = { centroid, pan, zoom ->
-                        val scale = state.scale
-                        invalidateZoom(
-                            target = centroid,
-                            shift = pan,
-                            containerSize = state.containerSize,
-                            contentSize = state.contentSize,
-                            currentScale = scale,
-                            currentOffsetX = state.offsetX,
-                            currentOffsetY = state.offsetY,
-                            newScale = (scale * zoom).fastCoerceIn(
-                                minimumValue = 1F,
-                                maximumValue = state.maxZoom,
-                            ),
-                        ) { newScale, newOffsetX, newOffsetY ->
-                            state.snapTo(newScale, newOffsetX, newOffsetY)
-                        }
-                    },
-                    onPointerInputChange = { change ->
-                        if (state.scale > 1F) {
-                            change.consume()
-                        }
-                    },
-                )
-            }
-            .pointerInput(state) {
-                detectTapGestures(
-                    onDoubleTap = { tapOffset ->
-                        state.toggleZoom(tapOffset)
-                    },
-                    onTap = {
-                        onTap?.invoke()
-                    },
-                )
-            },
-        contentAlignment = Alignment.Center,
-    ) {
-        val scope = remember(state) {
-            SketchesZoomableBoxScopeImpl(this, state)
-        }
-        scope.content()
+    fun setConfig(config: SketchesZoomableBoxStateImplConfig) {
+        maxZoomState.floatValue = config.maxZoom
+        doubleTapZoomState.floatValue = config.doubleTapZoom
+        scaleState.floatValue = config.scale
+        scaleModifierState.floatValue = config.scaleModifier
+        offsetXState.floatValue = config.offsetX
+        offsetYState.floatValue = config.offsetY
     }
 }
 
-@Stable
-@LayoutScopeMarker
-sealed interface SketchesZoomableBoxScope: BoxScope {
+private class SketchesZoomableBoxStateImplSaver(
+    private val coroutineScope: CoroutineScope,
+): Saver<SketchesZoomableBoxStateImpl, SketchesZoomableBoxStateImplConfig> {
 
-    /**
-     * Connects the element with [SketchesZoomableBox] to enable zoom.
-     * Only one element in the scope can be zoomable.
-     */
-    @Stable
-    fun Modifier.zoomable(): Modifier
-}
+    override fun SaverScope.save(value: SketchesZoomableBoxStateImpl): SketchesZoomableBoxStateImplConfig =
+        value.getConfig()
 
-@Stable
-sealed interface ZoomState {
-
-    val isZoomed: Boolean
-
-    suspend fun toggleZoom(animate: Boolean = true)
-}
-
-@Stable
-private class SketchesZoomableBoxScopeImpl(
-    private val boxScope: BoxScope,
-    private val state: SketchesZoomableBoxStateImpl,
-): SketchesZoomableBoxScope {
-
-    @Stable
-    override fun Modifier.zoomable(): Modifier =
-        this
-            .align(Alignment.Center)
-            .onSizeChanged { size ->
-                state.contentSize = size.toSize()
-            }
-            .graphicsLayer {
-                val offsetX = state.offsetX
-                val offsetY = state.offsetY
-                val scale = state.scale
-                translationX = offsetX
-                translationY = offsetY
-                scaleX = scale
-                scaleY = scale
-            }
-
-    @Stable
-    override fun Modifier.align(alignment: Alignment): Modifier =
-        with(boxScope) { align(alignment) }
-
-    @Stable
-    override fun Modifier.matchParentSize(): Modifier =
-        with(boxScope) { matchParentSize() }
-}
-
-@Stable
-private class ZoomStateImpl: ZoomState {
-
-    var scale: Float by mutableFloatStateOf(1F)
-
-    var scaleModifier: Float by mutableFloatStateOf(0F)
-
-    var offsetX: Float by mutableFloatStateOf(0F)
-
-    var offsetY: Float by mutableFloatStateOf(0F)
-
-    override val isZoomed: Boolean by computedStateOf { scale > 1F }
-
-    override suspend fun toggleZoom(animate: Boolean) {
-        toggleZoomFlow.emit(ToggleZoom(animate))
-    }
-
-    val toggleZoomFlow: Flow<ToggleZoom>
-        field: MutableSharedFlow<ToggleZoom> = MutableSharedFlow()
-
-    data class ToggleZoom(val animate: Boolean)
+    override fun restore(value: SketchesZoomableBoxStateImplConfig): SketchesZoomableBoxStateImpl =
+        SketchesZoomableBoxStateImpl(coroutineScope).apply { setConfig(value) }
 }
 
 @Parcelize
-private data class ZoomStateImplConfig(
+private data class SketchesZoomableBoxStateImplConfig(
+    val maxZoom: Float,
+    val doubleTapZoom: Float,
     val scale: Float,
     val scaleModifier: Float,
     val offsetX: Float,
     val offsetY: Float,
 ): Parcelable
-
-private object ZoomStateImplSaver: Saver<ZoomStateImpl, ZoomStateImplConfig> {
-
-    override fun SaverScope.save(value: ZoomStateImpl): ZoomStateImplConfig =
-        ZoomStateImplConfig(
-            scale = value.scale,
-            scaleModifier = value.scaleModifier,
-            offsetX = value.offsetX,
-            offsetY = value.offsetY,
-        )
-
-    override fun restore(value: ZoomStateImplConfig): ZoomStateImpl =
-        ZoomStateImpl().apply {
-            scale = value.scale
-            scaleModifier = value.scaleModifier
-            offsetX = value.offsetX
-            offsetY = value.offsetY
-        }
-}
 
 @Stable
 private inline val Size.area: Float
