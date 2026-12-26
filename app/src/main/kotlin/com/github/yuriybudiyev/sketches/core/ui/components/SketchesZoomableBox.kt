@@ -80,7 +80,6 @@ import androidx.compose.ui.util.fastCoerceAtMost
 import androidx.compose.ui.util.fastCoerceIn
 import androidx.compose.ui.util.fastForEach
 import androidx.compose.ui.util.lerp
-import com.github.yuriybudiyev.sketches.core.platform.log.logDebug
 import com.github.yuriybudiyev.sketches.core.ui.animation.DefaultSpringDampingRatio
 import com.github.yuriybudiyev.sketches.core.ui.animation.DefaultSpringStiffness
 
@@ -126,22 +125,7 @@ fun SketchesZoomableBox(
             .pointerInput(state) {
                 detectTransformGestures(
                     onGesture = { centroid, pan, zoom ->
-                        val scale = state.scale
-                        invalidateZoom(
-                            target = centroid,
-                            shift = pan,
-                            containerSize = state.containerSize,
-                            contentSize = state.contentSize,
-                            currentScale = scale,
-                            currentOffsetX = state.offsetX,
-                            currentOffsetY = state.offsetY,
-                            newScale = (scale * zoom).fastCoerceIn(
-                                minimumValue = 1F,
-                                maximumValue = state.maxZoom,
-                            ),
-                        ) { newScale, newOffsetX, newOffsetY ->
-                            state.snapTo(newScale, newOffsetX, newOffsetY)
-                        }
+                        state.setZoomFromGesture(centroid, pan, zoom)
                     },
                     onPointerInputChange = { change ->
                         if (state.scale > 1F) {
@@ -354,7 +338,7 @@ private class SketchesZoomableBoxStateImpl(
         }
     }
 
-    fun setZoom(centroid: Offset, pan: Offset, zoom: Float) {
+    fun setZoomFromGesture(centroid: Offset, pan: Offset, zoom: Float) {
         coroutineScope.launch {
             val containerSize = Size(containerSizeState.longValue)
             val contentSize = Size(contentSizeState.longValue)
@@ -421,7 +405,6 @@ private class SketchesZoomableBoxStateImpl(
                 .collect { [containerSizePacked, contentSizePacked] ->
                     val containerSize = Size(containerSizePacked)
                     val contentSize = Size(contentSizePacked)
-                    logDebug { "collect: $containerSize $contentSize" }
                     if (containerSize.isEmpty() || contentSize.isEmpty()) {
                         return@collect
                     }
