@@ -100,9 +100,9 @@ sealed interface SketchesZoomableBoxState {
 
     var doubleTapZoom: Float
 
-    fun zoom()
+    fun zoom(animate: Boolean)
 
-    fun unzoom()
+    fun unzoom(animate: Boolean)
 }
 
 @Composable
@@ -218,7 +218,7 @@ private class SketchesZoomableBoxStateImpl(
             doubleTapZoomState.floatValue = value
         }
 
-    override fun zoom() {
+    override fun zoom(animate: Boolean) {
         if (animatable.isRunning || scaleState.floatValue > 1F) {
             return
         }
@@ -227,10 +227,10 @@ private class SketchesZoomableBoxStateImpl(
         if (containerSize.isEmpty() || contentSize.isEmpty()) {
             return
         }
-        zoomInternal(containerSize.center, containerSize, contentSize)
+        zoomInternal(containerSize.center, containerSize, contentSize, animate)
     }
 
-    private fun zoomInternal(offset: Offset, containerSize: Size, contentSize: Size) {
+    private fun zoomInternal(offset: Offset, containerSize: Size, contentSize: Size, animate: Boolean) {
         val newScale = (doubleTapZoomState.floatValue * scaleModifierState.floatValue)
             .fastCoerceAtMost(maxZoomState.floatValue * scaleModifierState.floatValue)
             .fastCoerceAtLeast(1F)
@@ -244,11 +244,15 @@ private class SketchesZoomableBoxStateImpl(
             currentOffsetY = offsetYState.floatValue,
             newScale = newScale,
         ) { newScale, newOffsetX, newOffsetY ->
-            animateTo(newScale, newOffsetX, newOffsetY)
+            if (animate) {
+                animateTo(newScale, newOffsetX, newOffsetY)
+            } else {
+                snapTo(newScale, newOffsetX, newOffsetY)
+            }
         }
     }
 
-    override fun unzoom() {
+    override fun unzoom(animate: Boolean) {
         if (animatable.isRunning || scaleState.floatValue == 1F) {
             return
         }
@@ -257,10 +261,10 @@ private class SketchesZoomableBoxStateImpl(
         if (containerSize.isEmpty() || contentSize.isEmpty()) {
             return
         }
-        unzoomInternal(containerSize.center, containerSize, contentSize)
+        unzoomInternal(containerSize.center, containerSize, contentSize, animate)
     }
 
-    private fun unzoomInternal(offset: Offset, containerSize: Size, contentSize: Size) {
+    private fun unzoomInternal(offset: Offset, containerSize: Size, contentSize: Size, animate: Boolean) {
         invalidateZoom(
             target = offset,
             shift = Offset.Zero,
@@ -271,7 +275,11 @@ private class SketchesZoomableBoxStateImpl(
             currentOffsetY = offsetYState.floatValue,
             newScale = 1F,
         ) { newScale, newOffsetX, newOffsetY ->
-            animateTo(newScale, newOffsetX, newOffsetY)
+            if (animate) {
+                animateTo(newScale, newOffsetX, newOffsetY)
+            } else {
+                snapTo(newScale, newOffsetX, newOffsetY)
+            }
         }
     }
 
@@ -285,9 +293,9 @@ private class SketchesZoomableBoxStateImpl(
             return
         }
         if (scaleState.floatValue > 1F) {
-            unzoomInternal(offset, containerSize, contentSize)
+            unzoomInternal(offset, containerSize, contentSize, true)
         } else {
-            zoomInternal(offset, containerSize, contentSize)
+            zoomInternal(offset, containerSize, contentSize, true)
         }
     }
 

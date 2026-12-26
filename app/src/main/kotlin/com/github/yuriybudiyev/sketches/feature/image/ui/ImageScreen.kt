@@ -840,12 +840,12 @@ private fun MediaPage(
     ) {
         snapshotFlow { state.currentPage }.collect { currentPage ->
             if (currentPage != number) {
-                zoomableState.unzoom()
+                zoomableState.unzoom(animate = false)
             }
         }
     }
     BackHandler(zoomableState.isZoomed) {
-        zoomableState.unzoom()
+        zoomableState.unzoom(animate = true)
     }
     when (fileType) {
         MediaType.Image -> {
