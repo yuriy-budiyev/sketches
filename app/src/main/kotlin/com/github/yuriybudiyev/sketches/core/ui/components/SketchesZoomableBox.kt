@@ -34,7 +34,6 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.launch
 import kotlinx.parcelize.Parcelize
 import android.os.Parcelable
-import androidx.annotation.FloatRange
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.SpringSpec
@@ -97,6 +96,10 @@ sealed interface SketchesZoomableBoxState {
 
     val isZoomed: Boolean
 
+    var maxZoom: Float
+
+    var doubleTapZoom: Float
+
     fun zoom()
 
     fun unzoom()
@@ -109,12 +112,31 @@ private class SketchesZoomableBoxStateImpl(
 
     override val isZoomed: Boolean by computedStateOf { scaleState.floatValue > 1F }
 
+    override var maxZoom: Float
+        get() = maxZoomState.floatValue
+        set(value) {
+            require(value >= 1F) { "maxZoom can't be less than 1.0" }
+            maxZoomState.floatValue = value
+        }
+
+    override var doubleTapZoom: Float
+        get() = doubleTapZoomState.floatValue
+        set(value) {
+            require(value in 1F..maxZoom) { "doubleTapZoom should be in 1.0 to maxZoom range" }
+            doubleTapZoomState.floatValue = value
+        }
+
     override fun zoom() {
-        /* no-op */
+        if (isZoomed) {
+            return
+        }
     }
 
     override fun unzoom() {
-        /* no-op */
+        if (!isZoomed) {
+            return
+        }
+
     }
 
     val scale: Float
@@ -152,11 +174,15 @@ private class SketchesZoomableBoxStateImpl(
         }
     }
 
-    private var scaleState: MutableFloatState = mutableFloatStateOf(1F)
+    private val maxZoomState: MutableFloatState = mutableFloatStateOf(30F)
 
-    private var offsetXState: MutableFloatState = mutableFloatStateOf(0F)
+    private val doubleTapZoomState: MutableFloatState = mutableFloatStateOf(1F)
 
-    private var offsetYState: MutableFloatState = mutableFloatStateOf(0F)
+    private val scaleState: MutableFloatState = mutableFloatStateOf(1F)
+
+    private val offsetXState: MutableFloatState = mutableFloatStateOf(0F)
+
+    private val offsetYState: MutableFloatState = mutableFloatStateOf(0F)
 
     private val animatable: Animatable<Float, AnimationVector1D> =
         Animatable(
@@ -188,30 +214,12 @@ fun SketchesZoomableBox(
     modifier: Modifier = Modifier,
     state: SketchesZoomableBoxState = rememberSketchesZoomableBoxState(),
     onTap: (() -> Unit)? = null,
-    @FloatRange(
-        from = 1.0,
-        fromInclusive = true,
-    )
-    maxZoom: Float = 30F,
-    @FloatRange(
-        from = 1.0,
-        fromInclusive = true,
-    )
-    doubleTapZoom: Float = 3F,
     content: @Composable SketchesZoomableBoxScope.() -> Unit,
 ) {
     require(state is SketchesZoomableBoxStateImpl) {
         "state should be obtained only by call to rememberSketchesZoomableBoxState"
     }
-    require(maxZoom >= 1F) {
-        "maxZoom can't be lower than 1.0"
-    }
-    require(doubleTapZoom in 1F..maxZoom) {
-        "doubleTapZoom should be in 1.0 to maxZoom range"
-    }
     val onTap by rememberUpdatedState(onTap)
-    val maxZoom by rememberUpdatedState(maxZoom)
-    val doubleTapZoom by rememberUpdatedState(doubleTapZoom)
     var containerSize by remember { mutableStateOf(Size.Zero) }
     var contentSize by remember { mutableStateOf(Size.Zero) }
     var scaleModifier by rememberSaveable { mutableFloatStateOf(0F) }
@@ -226,7 +234,7 @@ fun SketchesZoomableBox(
                 if (oldScale == 1F || oldScaleModifier == 0F || oldScaleModifier == newScaleModifier) {
                     newScale = oldScale
                 } else {
-                    newScale = (oldScale * newScaleModifier / oldScaleModifier).fastCoerceAtMost(maxZoom)
+                    newScale = (oldScale * newScaleModifier / oldScaleModifier).fastCoerceAtMost(state.maxZoom)
                 }
                 invalidateZoom(
                     target = containerSize.center,
@@ -255,7 +263,8 @@ fun SketchesZoomableBox(
         val newScale: Float
         if (scale == 1F) {
             target = offset
-            newScale = (doubleTapZoom * sqrt(containerSize.area / contentSize.area)).fastCoerceAtMost(maxZoom)
+            newScale = (state.doubleTapZoom * sqrt(containerSize.area / contentSize.area))
+                .fastCoerceAtMost(state.maxZoom)
         } else {
             target = containerSize.center
             newScale = 1F
@@ -297,7 +306,7 @@ fun SketchesZoomableBox(
                             currentOffsetY = state.offsetY,
                             newScale = (scale * zoom).fastCoerceIn(
                                 minimumValue = 1F,
-                                maximumValue = maxZoom,
+                                maximumValue = state.maxZoom,
                             ),
                         ) { newScale, newOffsetX, newOffsetY ->
                             state.snapTo(newScale, newOffsetX, newOffsetY)
@@ -531,10 +540,3 @@ private suspend inline fun PointerInputScope.detectTransformGestures(
         } while (!canceled && event.changes.fastAny { change -> change.pressed })
     }
 }
-
-private val ZoomAnimationSpec: SpringSpec<Float> =
-    SpringSpec(
-        dampingRatio = DefaultSpringDampingRatio,
-        stiffness = DefaultSpringStiffness,
-        visibilityThreshold = 0.001F,
-    )
