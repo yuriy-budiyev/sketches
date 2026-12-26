@@ -34,6 +34,7 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.launch
 import kotlinx.parcelize.Parcelize
 import android.os.Parcelable
+import androidx.collection.LongLongPair
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.SpringSpec
@@ -49,13 +50,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.LayoutScopeMarker
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableFloatState
+import androidx.compose.runtime.MutableLongState
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -64,7 +65,6 @@ import androidx.compose.runtime.saveable.SaverScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.runtime.structuralEqualityPolicy
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -78,13 +78,14 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.util.fastAny
+import androidx.compose.ui.util.fastCoerceAtLeast
 import androidx.compose.ui.util.fastCoerceAtMost
 import androidx.compose.ui.util.fastCoerceIn
 import androidx.compose.ui.util.fastForEach
 import androidx.compose.ui.util.lerp
+import com.github.yuriybudiyev.sketches.core.platform.log.logDebug
 import com.github.yuriybudiyev.sketches.core.ui.animation.DefaultSpringDampingRatio
 import com.github.yuriybudiyev.sketches.core.ui.animation.DefaultSpringStiffness
-import com.github.yuriybudiyev.sketches.core.ui.utils.isNotEmpty
 
 @Composable
 fun rememberSketchesZoomableBoxState(
@@ -128,16 +129,76 @@ private class SketchesZoomableBoxStateImpl(
         }
 
     override fun zoom() {
-        if (isZoomed) {
+        if (animatable.isRunning || scaleState.floatValue > 1F) {
             return
+        }
+        val containerSize = Size(containerSizeState.longValue)
+        val contentSize = Size(contentSizeState.longValue)
+        if (containerSize.isEmpty() || contentSize.isEmpty()) {
+            return
+        }
+        zoomInternal(containerSize.center, containerSize, contentSize)
+    }
+
+    private fun zoomInternal(offset: Offset, containerSize: Size, contentSize: Size) {
+        val newScale = (doubleTapZoomState.floatValue * scaleModifierState.floatValue)
+            .fastCoerceAtMost(maxZoomState.floatValue * scaleModifierState.floatValue)
+            .fastCoerceAtLeast(1F)
+        invalidateZoom(
+            target = offset,
+            shift = Offset.Zero,
+            containerSize = containerSize,
+            contentSize = contentSize,
+            currentScale = scaleState.floatValue,
+            currentOffsetX = offsetXState.floatValue,
+            currentOffsetY = offsetYState.floatValue,
+            newScale = newScale,
+        ) { newScale, newOffsetX, newOffsetY ->
+            animateTo(newScale, newOffsetX, newOffsetY)
         }
     }
 
     override fun unzoom() {
-        if (!isZoomed) {
+        if (animatable.isRunning || scaleState.floatValue == 1F) {
             return
         }
+        val containerSize = Size(containerSizeState.longValue)
+        val contentSize = Size(contentSizeState.longValue)
+        if (containerSize.isEmpty() || contentSize.isEmpty()) {
+            return
+        }
+        unzoomInternal(containerSize.center, containerSize, contentSize)
+    }
 
+    private fun unzoomInternal(offset: Offset, containerSize: Size, contentSize: Size) {
+        invalidateZoom(
+            target = offset,
+            shift = Offset.Zero,
+            containerSize = containerSize,
+            contentSize = contentSize,
+            currentScale = scaleState.floatValue,
+            currentOffsetX = offsetXState.floatValue,
+            currentOffsetY = offsetYState.floatValue,
+            newScale = 1F,
+        ) { newScale, newOffsetX, newOffsetY ->
+            animateTo(newScale, newOffsetX, newOffsetY)
+        }
+    }
+
+    fun toggleZoom(offset: Offset) {
+        if (animatable.isRunning) {
+            return
+        }
+        val containerSize = Size(containerSizeState.longValue)
+        val contentSize = Size(contentSizeState.longValue)
+        if (containerSize.isEmpty() || contentSize.isEmpty()) {
+            return
+        }
+        if (scaleState.floatValue > 1F) {
+            unzoomInternal(offset, containerSize, contentSize)
+        } else {
+            zoomInternal(offset, containerSize, contentSize)
+        }
     }
 
     val scale: Float
@@ -149,9 +210,17 @@ private class SketchesZoomableBoxStateImpl(
     val offsetY: Float
         get() = offsetYState.floatValue
 
-    var containerSize: Size by mutableStateOf(Size.Zero, structuralEqualityPolicy())
+    var containerSize: Size
+        get() = Size(containerSizeState.longValue)
+        set(value) {
+            containerSizeState.longValue = value.packedValue
+        }
 
-    var contentSize: Size by mutableStateOf(Size.Zero, structuralEqualityPolicy())
+    var contentSize: Size
+        get() = Size(contentSizeState.longValue)
+        set(value) {
+            contentSizeState.longValue = value.packedValue
+        }
 
     var scaleModifier: Float
         get() = scaleModifierState.floatValue
@@ -195,6 +264,10 @@ private class SketchesZoomableBoxStateImpl(
 
     private val offsetYState: MutableFloatState = mutableFloatStateOf(0F)
 
+    private val containerSizeState: MutableLongState = mutableLongStateOf(Size.Zero.packedValue)
+
+    private val contentSizeState: MutableLongState = mutableLongStateOf(Size.Zero.packedValue)
+
     private val scaleModifierState: MutableFloatState = mutableFloatStateOf(0F)
 
     private val animatable: Animatable<Float, AnimationVector1D> =
@@ -211,6 +284,43 @@ private class SketchesZoomableBoxStateImpl(
             stiffness = DefaultSpringStiffness,
             visibilityThreshold = ZoomVisibilityThreshold,
         )
+
+    init {
+        coroutineScope.launch {
+            snapshotFlow { LongLongPair(containerSizeState.longValue, contentSizeState.longValue) }
+                .collect { [containerSizePacked, contentSizePacked] ->
+                    val containerSize = Size(containerSizePacked)
+                    val contentSize = Size(contentSizePacked)
+                    logDebug { "collect: $containerSize $contentSize" }
+                    if (containerSize.isEmpty() || contentSize.isEmpty()) {
+                        return@collect
+                    }
+                    val oldScaleModifier = scaleModifierState.floatValue
+                    val newScaleModifier = sqrt(containerSize.area / contentSize.area)
+                    scaleModifierState.floatValue = newScaleModifier
+                    val oldScale = scaleState.floatValue
+                    val newScale: Float
+                    if (oldScale == 1F || oldScaleModifier == 0F || oldScaleModifier == newScaleModifier) {
+                        newScale = oldScale
+                    } else {
+                        newScale = (oldScale * newScaleModifier / oldScaleModifier)
+                            .fastCoerceAtMost(maxZoomState.floatValue)
+                    }
+                    invalidateZoom(
+                        target = containerSize.center,
+                        shift = Offset.Zero,
+                        containerSize = containerSize,
+                        contentSize = contentSize,
+                        currentScale = oldScale,
+                        currentOffsetX = offsetXState.floatValue,
+                        currentOffsetY = offsetYState.floatValue,
+                        newScale = newScale,
+                    ) { newScale, newOffsetX, newOffsetY ->
+                        snapTo(newScale, newOffsetX, newOffsetY)
+                    }
+                }
+        }
+    }
 
     companion {
 
@@ -233,69 +343,6 @@ fun SketchesZoomableBox(
         "state should be obtained only by call to rememberSketchesZoomableBoxState"
     }
     val onTap by rememberUpdatedState(onTap)
-    LaunchedEffect(state) {
-        snapshotFlow { state.containerSize to state.contentSize }.collect { [containerSize, contentSize] ->
-            if (containerSize.isNotEmpty() && contentSize.isNotEmpty()) {
-                val oldScaleModifier = state.scaleModifier
-                val newScaleModifier = sqrt(containerSize.area / contentSize.area)
-                state.scaleModifier = newScaleModifier
-                val oldScale = state.scale
-                val newScale: Float
-                if (oldScale == 1F || oldScaleModifier == 0F || oldScaleModifier == newScaleModifier) {
-                    newScale = oldScale
-                } else {
-                    newScale = (oldScale * newScaleModifier / oldScaleModifier).fastCoerceAtMost(state.maxZoom)
-                }
-                invalidateZoom(
-                    target = containerSize.center,
-                    shift = Offset.Zero,
-                    containerSize = containerSize,
-                    contentSize = contentSize,
-                    currentScale = oldScale,
-                    currentOffsetX = state.offsetX,
-                    currentOffsetY = state.offsetY,
-                    newScale = newScale,
-                ) { newScale, newOffsetX, newOffsetY ->
-                    state.snapTo(newScale, newOffsetX, newOffsetY)
-                }
-            }
-        }
-    }
-    fun toggleZoom(
-        offset: Offset = state.containerSize.center,
-        animate: Boolean = true,
-    ) {
-        if (state.containerSize.isEmpty() || state.contentSize.isEmpty()) {
-            return
-        }
-        val scale = state.scale
-        val target: Offset
-        val newScale: Float
-        if (scale == 1F) {
-            target = offset
-            newScale = (state.doubleTapZoom * sqrt(state.containerSize.area / state.contentSize.area))
-                .fastCoerceAtMost(state.maxZoom)
-        } else {
-            target = state.containerSize.center
-            newScale = 1F
-        }
-        invalidateZoom(
-            target = target,
-            shift = Offset.Zero,
-            containerSize = state.containerSize,
-            contentSize = state.contentSize,
-            currentScale = scale,
-            currentOffsetX = state.offsetX,
-            currentOffsetY = state.offsetY,
-            newScale = newScale,
-        ) { newScale, newOffsetX, newOffsetY ->
-            if (animate) {
-                state.animateTo(newScale, newOffsetX, newOffsetY)
-            } else {
-                state.snapTo(newScale, newOffsetX, newOffsetY)
-            }
-        }
-    }
     Box(
         modifier = modifier
             .onSizeChanged { size ->
@@ -329,13 +376,10 @@ fun SketchesZoomableBox(
                     },
                 )
             }
-            .pointerInput(Unit) {
+            .pointerInput(state) {
                 detectTapGestures(
                     onDoubleTap = { tapOffset ->
-                        toggleZoom(
-                            offset = tapOffset,
-                            animate = true,
-                        )
+                        state.toggleZoom(tapOffset)
                     },
                     onTap = {
                         onTap?.invoke()
