@@ -222,12 +222,6 @@ private class SketchesZoomableBoxStateImpl(
             contentSizeState.longValue = value.packedValue
         }
 
-    var scaleModifier: Float
-        get() = scaleModifierState.floatValue
-        set(value) {
-            scaleModifierState.floatValue = value
-        }
-
     fun snapTo(newScale: Float, newOffsetX: Float, newOffsetY: Float) {
         coroutineScope.launch {
             if (animatable.isRunning) {
