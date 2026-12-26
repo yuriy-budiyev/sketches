@@ -71,9 +71,9 @@ import com.github.yuriybudiyev.sketches.core.ui.animation.defaultAnimationSpec
 import com.github.yuriybudiyev.sketches.core.ui.animation.fastAnimationSpec
 import com.github.yuriybudiyev.sketches.core.ui.animation.slowAnimationSpec
 import com.github.yuriybudiyev.sketches.core.ui.components.SketchesZoomableBox
-import com.github.yuriybudiyev.sketches.core.ui.components.ZoomState
+import com.github.yuriybudiyev.sketches.core.ui.components.SketchesZoomableBoxState
 import com.github.yuriybudiyev.sketches.core.ui.components.media.common.MediaPreviewPlaceholder
-import com.github.yuriybudiyev.sketches.core.ui.components.rememberZoomState
+import com.github.yuriybudiyev.sketches.core.ui.components.rememberSketchesZoomableBoxState
 import com.github.yuriybudiyev.sketches.core.ui.dimens.LocalDimens
 import com.github.yuriybudiyev.sketches.core.ui.graphics.RecyclingBitmapPainter
 import com.github.yuriybudiyev.sketches.core.ui.graphics.RememberObserverPainterWrapper
@@ -164,7 +164,7 @@ fun SketchesPreviewAsyncImage(
     data: MediaData,
     contentDescription: String,
     modifier: Modifier = Modifier,
-    zoomState: ZoomState = rememberZoomState(),
+    zoomableState: SketchesZoomableBoxState = rememberSketchesZoomableBoxState(),
     onTap: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
@@ -222,7 +222,7 @@ fun SketchesPreviewAsyncImage(
                         alpha = contentAlpha.value
                     }
                     .matchParentSize(),
-                //zoomState = zoomState,
+                state = zoomableState,
                 onTap = onTap,
             ) {
                 Box(

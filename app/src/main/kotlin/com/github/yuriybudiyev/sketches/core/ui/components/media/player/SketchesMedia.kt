@@ -63,9 +63,9 @@ import com.github.yuriybudiyev.sketches.core.ui.components.HintPosition
 import com.github.yuriybudiyev.sketches.core.ui.components.SketchesActionButton
 import com.github.yuriybudiyev.sketches.core.ui.components.SketchesSlider
 import com.github.yuriybudiyev.sketches.core.ui.components.SketchesZoomableBox
-import com.github.yuriybudiyev.sketches.core.ui.components.ZoomState
+import com.github.yuriybudiyev.sketches.core.ui.components.SketchesZoomableBoxState
 import com.github.yuriybudiyev.sketches.core.ui.components.media.common.MediaPreviewPlaceholder
-import com.github.yuriybudiyev.sketches.core.ui.components.rememberZoomState
+import com.github.yuriybudiyev.sketches.core.ui.components.rememberSketchesZoomableBoxState
 import com.github.yuriybudiyev.sketches.core.ui.dimens.LocalDimens
 import com.github.yuriybudiyev.sketches.core.ui.graphics.solidColorBackground
 import com.github.yuriybudiyev.sketches.core.ui.graphics.withHighTransparency
@@ -77,7 +77,7 @@ fun SketchesMediaPlayer(
     onDisplayTap: () -> Unit,
     controllerVisible: Boolean,
     modifier: Modifier = Modifier,
-    zoomState: ZoomState = rememberZoomState(),
+    zoomableState: SketchesZoomableBoxState = rememberSketchesZoomableBoxState(),
     controllerStartPadding: Dp = 0.dp,
     controllerEndPadding: Dp = 0.dp,
     controllerBottomPadding: Dp = 0.dp,
@@ -91,7 +91,7 @@ fun SketchesMediaPlayer(
         SketchesMediaDisplay(
             state = state,
             modifier = Modifier.matchParentSize(),
-            zoomState = zoomState,
+            zoomableState = zoomableState,
             onTap = onDisplayTap,
             backgroundColor = backgroundColor,
             indicatorColor = controlsColor,
@@ -130,7 +130,7 @@ fun SketchesMediaPlayer(
 fun SketchesMediaDisplay(
     state: SketchesMediaState,
     modifier: Modifier = Modifier,
-    zoomState: ZoomState = rememberZoomState(),
+    zoomableState: SketchesZoomableBoxState = rememberSketchesZoomableBoxState(),
     onTap: (() -> Unit)? = null,
     backgroundColor: Color = MaterialTheme.colorScheme.background,
     indicatorColor: Color = MaterialTheme.colorScheme.onBackground,
@@ -174,7 +174,7 @@ fun SketchesMediaDisplay(
                     alpha = contentAlpha.value
                 }
                 .matchParentSize(),
-            //zoomState = zoomState,
+            state = zoomableState,
             onTap = onTap,
         ) {
             val displayAspectRatio = state.displayAspectRatio

@@ -137,14 +137,14 @@ import com.github.yuriybudiyev.sketches.core.ui.components.SketchesDeleteBookmar
 import com.github.yuriybudiyev.sketches.core.ui.components.SketchesDeleteImagesConfirmationDialog
 import com.github.yuriybudiyev.sketches.core.ui.components.SketchesErrorMessage
 import com.github.yuriybudiyev.sketches.core.ui.components.SketchesLoadingIndicator
-import com.github.yuriybudiyev.sketches.core.ui.components.ZoomState
+import com.github.yuriybudiyev.sketches.core.ui.components.SketchesZoomableBoxState
 import com.github.yuriybudiyev.sketches.core.ui.components.appbar.SketchesAppBar
 import com.github.yuriybudiyev.sketches.core.ui.components.appbar.actions.SimpleAction
 import com.github.yuriybudiyev.sketches.core.ui.components.media.SketchesPreviewAsyncImage
 import com.github.yuriybudiyev.sketches.core.ui.components.media.SketchesThumbnailAsyncImage
 import com.github.yuriybudiyev.sketches.core.ui.components.media.player.SketchesMediaPlayer
 import com.github.yuriybudiyev.sketches.core.ui.components.media.player.rememberSketchesMediaState
-import com.github.yuriybudiyev.sketches.core.ui.components.rememberZoomState
+import com.github.yuriybudiyev.sketches.core.ui.components.rememberSketchesZoomableBoxState
 import com.github.yuriybudiyev.sketches.core.ui.dimens.LocalDimens
 import com.github.yuriybudiyev.sketches.core.ui.graphics.solidColorBackground
 import com.github.yuriybudiyev.sketches.core.ui.graphics.verticalGradientBackground
@@ -832,33 +832,26 @@ private fun MediaPage(
     controlsEndPadding: Dp,
     modifier: Modifier = Modifier,
 ) {
-    val coroutineScope = rememberCoroutineScope()
-    val zoomState = rememberZoomState()
+    val zoomableState = rememberSketchesZoomableBoxState()
     LaunchedEffect(
         state,
         number,
-        zoomState,
+        zoomableState,
     ) {
         snapshotFlow { state.currentPage }.collect { currentPage ->
             if (currentPage != number) {
-                if (zoomState.isZoomed) {
-                    coroutineScope.launch {
-                        zoomState.toggleZoom(animate = false)
-                    }
-                }
+                zoomableState.unzoom()
             }
         }
     }
-    BackHandler(zoomState.isZoomed) {
-        coroutineScope.launch {
-            zoomState.toggleZoom(animate = true)
-        }
+    BackHandler(zoomableState.isZoomed) {
+        zoomableState.unzoom()
     }
     when (fileType) {
         MediaType.Image -> {
             ImagePage(
                 state = state,
-                zoomState = zoomState,
+                zoomableState = zoomableState,
                 number = number,
                 fileData = fileData,
                 onPageTap = onPageTap,
@@ -868,7 +861,7 @@ private fun MediaPage(
         MediaType.Video -> {
             VideoPage(
                 state = state,
-                zoomState = zoomState,
+                zoomableState = zoomableState,
                 number = number,
                 fileData = fileData,
                 onPageTap = onPageTap,
@@ -887,7 +880,7 @@ private fun MediaPage(
 @Composable
 private fun ImagePage(
     state: PagerState,
-    zoomState: ZoomState,
+    zoomableState: SketchesZoomableBoxState,
     number: Int,
     fileData: MediaData,
     onPageTap: () -> Unit,
@@ -905,14 +898,14 @@ private fun ImagePage(
         contentDescription = stringResource(R.string.image),
         onTap = onPageTap,
         modifier = modifier,
-        zoomState = zoomState,
+        zoomableState = zoomableState,
     )
 }
 
 @Composable
 private fun VideoPage(
     state: PagerState,
-    zoomState: ZoomState,
+    zoomableState: SketchesZoomableBoxState,
     number: Int,
     fileData: MediaData,
     onPageTap: () -> Unit,
@@ -972,7 +965,7 @@ private fun VideoPage(
         controlsStartPadding = controlsStartPadding,
         controlsEndPadding = controlsEndPadding,
         modifier = modifier,
-        zoomState = zoomState,
+        zoomableState = zoomableState,
     )
 }
 

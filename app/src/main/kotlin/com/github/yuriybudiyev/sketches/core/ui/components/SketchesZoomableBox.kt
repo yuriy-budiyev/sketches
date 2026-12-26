@@ -354,7 +354,37 @@ private class SketchesZoomableBoxStateImpl(
         }
     }
 
-    private val maxZoomState: MutableFloatState = mutableFloatStateOf(30F)
+    fun setZoom(centroid: Offset, pan: Offset, zoom: Float) {
+        coroutineScope.launch {
+            val containerSize = Size(containerSizeState.longValue)
+            val contentSize = Size(contentSizeState.longValue)
+            if (containerSize.isEmpty() || contentSize.isEmpty()) {
+                return@launch
+            }
+            if (animatable.isRunning) {
+                animatable.stop()
+            }
+            val scale = scaleState.floatValue
+            invalidateZoom(
+                target = centroid,
+                shift = pan,
+                containerSize = containerSize,
+                contentSize = contentSize,
+                currentScale = scale,
+                currentOffsetX = offsetXState.floatValue,
+                currentOffsetY = offsetYState.floatValue,
+                newScale = (scale * zoom)
+                    .fastCoerceAtMost(maxZoomState.floatValue * scaleModifierState.floatValue)
+                    .fastCoerceAtLeast(1F),
+            ) { newScale, newOffsetX, newOffsetY ->
+                scaleState.floatValue = newScale
+                offsetXState.floatValue = newOffsetX
+                offsetYState.floatValue = newOffsetY
+            }
+        }
+    }
+
+    private val maxZoomState: MutableFloatState = mutableFloatStateOf(25F)
 
     private val doubleTapZoomState: MutableFloatState = mutableFloatStateOf(3F)
 
@@ -404,7 +434,8 @@ private class SketchesZoomableBoxStateImpl(
                         newScale = oldScale
                     } else {
                         newScale = (oldScale * newScaleModifier / oldScaleModifier)
-                            .fastCoerceAtMost(maxZoomState.floatValue)
+                            .fastCoerceAtMost(maxZoomState.floatValue * newScaleModifier)
+                            .fastCoerceAtLeast(1F)
                     }
                     invalidateZoom(
                         target = containerSize.center,
