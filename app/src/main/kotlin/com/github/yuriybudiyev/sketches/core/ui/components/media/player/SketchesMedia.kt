@@ -174,7 +174,7 @@ fun SketchesMediaDisplay(
                     alpha = contentAlpha.value
                 }
                 .matchParentSize(),
-            zoomState = zoomState,
+            //zoomState = zoomState,
             onTap = onTap,
         ) {
             val displayAspectRatio = state.displayAspectRatio

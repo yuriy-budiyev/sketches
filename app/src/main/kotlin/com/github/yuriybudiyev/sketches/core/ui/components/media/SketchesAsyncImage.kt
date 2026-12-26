@@ -222,7 +222,7 @@ fun SketchesPreviewAsyncImage(
                         alpha = contentAlpha.value
                     }
                     .matchParentSize(),
-                zoomState = zoomState,
+                //zoomState = zoomState,
                 onTap = onTap,
             ) {
                 Box(
