@@ -147,9 +147,7 @@ fun SketchesZoomableBox(
             },
         contentAlignment = Alignment.Center,
     ) {
-        val scope = remember(state) {
-            SketchesZoomableBoxScopeImpl(this, state)
-        }
+        val scope = remember(state) { SketchesZoomableBoxScopeImpl(this, state) }
         scope.content()
     }
 }
@@ -180,13 +178,13 @@ private class SketchesZoomableBoxScopeImpl(
                 state.contentSize = size.toSize()
             }
             .graphicsLayer {
+                val scale = state.scale
                 val offsetX = state.offsetX
                 val offsetY = state.offsetY
-                val scale = state.scale
-                translationX = offsetX
-                translationY = offsetY
                 scaleX = scale
                 scaleY = scale
+                translationX = offsetX
+                translationY = offsetY
             }
 
     @Stable
@@ -215,8 +213,8 @@ private class SketchesZoomableBoxStateImpl(
     override var doubleTapZoom: Float
         get() = doubleTapZoomState.floatValue
         set(value) {
-            require(value in 1F..maxZoom) { "doubleTapZoom should be in 1.0 to maxZoom range" }
-            doubleTapZoomState.floatValue = value
+            require(value >= 1F) { "doubleTapZoom can't be less than 1.0" }
+            doubleTapZoomState.floatValue = value.fastCoerceAtMost(maxZoomState.floatValue)
         }
 
     override fun zoom(animate: Boolean) {
@@ -362,7 +360,7 @@ private class SketchesZoomableBoxStateImpl(
             val oldOffsetY = offsetYState.floatValue
             animatable.snapTo(0F)
             animatable.animateTo(1F, animationSpec) {
-                val fraction = value
+                val fraction: Float = value
                 scaleState.floatValue = lerp(oldScale, newScale, fraction)
                 offsetXState.floatValue = lerp(oldOffsetX, newOffsetX, fraction)
                 offsetYState.floatValue = lerp(oldOffsetY, newOffsetY, fraction)
