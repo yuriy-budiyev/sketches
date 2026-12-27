@@ -447,7 +447,7 @@ private class SketchesZoomableBoxStateImpl(
 
     companion {
 
-        private const val ZoomVisibilityThreshold: Float = 0.001F
+        private const val ZoomVisibilityThreshold: Float = 0.0001F
     }
 
     fun getConfig(): SketchesZoomableBoxStateImplConfig =
