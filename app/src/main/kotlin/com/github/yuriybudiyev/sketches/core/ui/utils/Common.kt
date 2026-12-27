@@ -41,6 +41,10 @@ enum class ScrollDirection {
 }
 
 @Stable
+inline val Size.area: Float
+    get() = width * height
+
+@Stable
 @Suppress("NOTHING_TO_INLINE")
 inline fun Size.isNotEmpty(): Boolean =
     !isEmpty()

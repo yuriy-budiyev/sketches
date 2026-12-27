@@ -83,6 +83,7 @@ import androidx.compose.ui.util.fastForEach
 import androidx.compose.ui.util.lerp
 import com.github.yuriybudiyev.sketches.core.ui.animation.DefaultSpringDampingRatio
 import com.github.yuriybudiyev.sketches.core.ui.animation.DefaultSpringStiffness
+import com.github.yuriybudiyev.sketches.core.ui.utils.area
 
 @Composable
 fun rememberSketchesZoomableBoxState(
@@ -488,10 +489,6 @@ private data class SketchesZoomableBoxStateImplConfig(
     val offsetX: Float,
     val offsetY: Float,
 ): Parcelable
-
-@Stable
-private inline val Size.area: Float
-    get() = width * height
 
 private inline fun invalidateZoom(
     target: Offset,
