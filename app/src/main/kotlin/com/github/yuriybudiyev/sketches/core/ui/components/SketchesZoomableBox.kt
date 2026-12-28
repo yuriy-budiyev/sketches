@@ -420,13 +420,12 @@ private class SketchesZoomableBoxStateImpl(
                     val newScaleModifier = sqrt(containerSize.area / contentSize.area)
                     scaleModifierState.floatValue = newScaleModifier
                     val oldScale = scaleState.floatValue
-                    val newScale: Float
-                    if (oldScale == 1F || oldScaleModifier == 0F || oldScaleModifier == newScaleModifier) {
-                        newScale = oldScale
-                    } else {
-                        newScale = (oldScale * newScaleModifier / oldScaleModifier)
+                    val newScale = if (oldScale > 1F && oldScaleModifier > 0F) {
+                        (oldScale * newScaleModifier / oldScaleModifier)
                             .fastCoerceAtMost(maxZoomState.floatValue * newScaleModifier)
                             .fastCoerceAtLeast(1F)
+                    } else {
+                        oldScale
                     }
                     invalidateZoom(
                         target = containerSize.center,
