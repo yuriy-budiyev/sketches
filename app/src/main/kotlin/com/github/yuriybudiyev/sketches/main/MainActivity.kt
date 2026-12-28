@@ -245,7 +245,7 @@ class MainActivity: ComponentActivity() {
 
     private val shareReceiver: BroadcastReceiver = DynamicChooserCallbackReceiver()
 
-    private val onSharedListeners: MutableMap<String?, () -> Unit> = LinkedHashMap()
+    private val onSharedListeners: MutableMap<String, () -> Unit> = LinkedHashMap()
 
     private val systemBarsController: SystemBarsControllerImpl =
         SystemBarsControllerImpl(
