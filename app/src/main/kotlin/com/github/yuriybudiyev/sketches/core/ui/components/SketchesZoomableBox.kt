@@ -209,7 +209,9 @@ private class SketchesZoomableBoxStateImpl(
         set(value) {
             require(value >= 1F) { "maxZoom can't be less than 1.0" }
             maxZoomState.floatValue = value
-            doubleTapZoomState.floatValue = doubleTapZoomState.floatValue.fastCoerceAtMost(value)
+            if (doubleTapZoomState.floatValue > value) {
+                doubleTapZoomState.floatValue = value
+            }
         }
 
     override var doubleTapZoom: Float
