@@ -54,9 +54,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.MutableLongState
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -111,26 +113,6 @@ sealed interface SketchesMediaGridItemKey: Parcelable {
 }
 
 @Immutable
-sealed interface SketchesMediaGridItemSpan {
-
-    fun get(scope: LazyGridItemSpanScope): GridItemSpan
-
-    @Immutable
-    data object Line: SketchesMediaGridItemSpan {
-
-        override fun get(scope: LazyGridItemSpanScope): GridItemSpan =
-            GridItemSpan(scope.maxLineSpan)
-    }
-
-    @Immutable
-    data object Single: SketchesMediaGridItemSpan {
-
-        override fun get(scope: LazyGridItemSpanScope): GridItemSpan =
-            GridItemSpan(1)
-    }
-}
-
-@Immutable
 sealed interface SketchesMediaGridItemContentType {
 
     @Immutable
@@ -141,6 +123,78 @@ sealed interface SketchesMediaGridItemContentType {
 
     @Immutable
     data object Bucket: SketchesMediaGridItemContentType
+}
+
+@Immutable
+sealed interface SketchesMediaGridItemSpan {
+
+    context(scope: LazyGridItemSpanScope)
+    fun get(): GridItemSpan
+
+    @Immutable
+    data object Line: SketchesMediaGridItemSpan {
+
+        context(scope: LazyGridItemSpanScope)
+        override fun get(): GridItemSpan =
+            GridItemSpan(scope.maxLineSpan)
+    }
+
+    @Immutable
+    data object Single: SketchesMediaGridItemSpan {
+
+        context(scope: LazyGridItemSpanScope)
+        override fun get(): GridItemSpan =
+            GridItemSpan(1)
+    }
+}
+
+@Immutable
+sealed interface SketchesMediaGridItem {
+
+    val key: SketchesMediaGridItemKey
+
+    val contentType: SketchesMediaGridItemContentType
+
+    val span: SketchesMediaGridItemSpan
+
+    @Immutable
+    data class Date(val date: LocalDate): SketchesMediaGridItem {
+
+        override val key: SketchesMediaGridItemKey =
+            SketchesMediaGridItemKey.Date(date.year, date.monthValue)
+
+        override val contentType: SketchesMediaGridItemContentType =
+            SketchesMediaGridItemContentType.Date
+
+        override val span: SketchesMediaGridItemSpan =
+            SketchesMediaGridItemSpan.Line
+    }
+
+    @Immutable
+    data class File(val file: MediaFile): SketchesMediaGridItem {
+
+        override val key: SketchesMediaGridItemKey =
+            SketchesMediaGridItemKey.File(file.id)
+
+        override val contentType: SketchesMediaGridItemContentType =
+            SketchesMediaGridItemContentType.File
+
+        override val span: SketchesMediaGridItemSpan =
+            SketchesMediaGridItemSpan.Single
+    }
+
+    @Immutable
+    data class Bucket(val bucket: MediaBucket): SketchesMediaGridItem {
+
+        override val key: SketchesMediaGridItemKey =
+            SketchesMediaGridItemKey.Bucket(bucket.id)
+
+        override val contentType: SketchesMediaGridItemContentType =
+            SketchesMediaGridItemContentType.Bucket
+
+        override val span: SketchesMediaGridItemSpan =
+            SketchesMediaGridItemSpan.Single
+    }
 }
 
 @Composable
@@ -159,6 +213,162 @@ class SketchesMediaGridSpec {
      * Do not set manually.
      */
     var mediaItemSize: IntSize by mutableStateOf(IntSize.Zero)
+}
+
+@Composable
+fun rememberSketchesMediaGridState(
+    initialFirstVisibleItemIndex: Int = 0,
+    initialFirstVisibleItemScrollOffset: Int = 0,
+): SketchesMediaGridState =
+    remember {
+        SketchesMediaGridStateImpl(initialFirstVisibleItemIndex, initialFirstVisibleItemScrollOffset)
+    }
+
+sealed interface SketchesMediaGridState {
+
+    suspend fun scrollToTop()
+}
+
+private class SketchesMediaGridStateImpl(
+    initialFirstVisibleItemIndex: Int,
+    initialFirstVisibleItemScrollOffset: Int,
+): SketchesMediaGridState {
+
+    val lazyGridState: LazyGridState =
+        LazyGridState(initialFirstVisibleItemIndex, initialFirstVisibleItemScrollOffset)
+
+    override suspend fun scrollToTop() {
+        /* no-op */
+    }
+
+    var dateItemSize: IntSize
+        get() = IntSize(dateItemSizeState.longValue)
+        set(value) {
+            dateItemSizeState.longValue = value.packedValue
+        }
+
+    var fileItemSize: IntSize
+        get() = IntSize(fileItemSizeState.longValue)
+        set(value) {
+            fileItemSizeState.longValue = value.packedValue
+        }
+
+    var bucketItemSize: IntSize
+        get() = IntSize(bucketItemSizeState.longValue)
+        set(value) {
+            bucketItemSizeState.longValue = value.packedValue
+        }
+
+    private val dateItemSizeState: MutableLongState = mutableLongStateOf(IntSize.Zero.packedValue)
+    private val fileItemSizeState: MutableLongState = mutableLongStateOf(IntSize.Zero.packedValue)
+    private val bucketItemSizeState: MutableLongState = mutableLongStateOf(IntSize.Zero.packedValue)
+}
+
+@Composable
+fun SketchesMediaGrid(
+    items: List<SketchesMediaGridItem>,
+    selectedItems: SnapshotStateSet<Long>,
+    onItemClick: (index: Int, item: SketchesMediaGridItem) -> Unit,
+    modifier: Modifier = Modifier,
+    state: SketchesMediaGridState = rememberSketchesMediaGridState(),
+    overlayTop: Boolean = false,
+    overlayBottom: Boolean = false,
+) {
+    require(state is SketchesMediaGridStateImpl) {
+        "state should be obtained only by call to rememberSketchesMediaGridState"
+    }
+    val items by rememberUpdatedState(items)
+    val selectedItems by rememberUpdatedState(selectedItems)
+    val onItemClick by rememberUpdatedState(onItemClick)
+    SketchesLazyGrid(
+        modifier = modifier,
+        state = state.lazyGridState,
+        overlayTop = overlayTop,
+        overlayBottom = overlayBottom,
+    ) {
+        items(
+            count = items.size,
+            key = { index -> items[index].key },
+            span = { index -> items[index].span.get() },
+            contentType = { index -> items[index].contentType },
+        ) { index ->
+            val item = items[index]
+            when (item) {
+                is SketchesMediaGridItem.Date -> {
+                    DateItem(
+                        date = item.date,
+                        modifier = Modifier
+                            .defaultAnimateItem()
+                            .onSizeChanged { size ->
+                                state.dateItemSize = size
+                            },
+                    )
+                }
+                is SketchesMediaGridItem.File -> {
+                    val file by rememberUpdatedState(item.file)
+                    val fileSelected by remember { computedStateOf { selectedItems.contains(file.id) } }
+                    MediaFileItem(
+                        data = file.data,
+                        mediaType = file.mediaType,
+                        isSelected = fileSelected,
+                        onLongClick = {
+                            if (selectedItems.isEmpty()) {
+                                selectedItems.add(file.id)
+                            }
+                        },
+                        onClick = {
+                            if (selectedItems.isNotEmpty()) {
+                                if (fileSelected) {
+                                    selectedItems.remove(file.id)
+                                } else {
+                                    selectedItems.add(file.id)
+                                }
+                            } else {
+                                onItemClick(index, item)
+                            }
+                        },
+                        modifier = Modifier
+                            .defaultAnimateItem()
+                            .onSizeChanged { size ->
+                                state.fileItemSize = size
+                            },
+                    )
+                }
+                is SketchesMediaGridItem.Bucket -> {
+                    val bucket by rememberUpdatedState(item.bucket)
+                    val bucketSelected by remember { computedStateOf { selectedItems.contains(bucket.id) } }
+                    MediaBucketItem(
+                        name = bucket.name,
+                        size = bucket.size,
+                        coverData = bucket.coverData,
+                        isHidden = bucket.isHidden,
+                        isSelected = bucketSelected,
+                        onLongClick = {
+                            if (selectedItems.isEmpty()) {
+                                selectedItems.add(bucket.id)
+                            }
+                        },
+                        onClick = {
+                            if (selectedItems.isNotEmpty()) {
+                                if (bucketSelected) {
+                                    selectedItems.remove(bucket.id)
+                                } else {
+                                    selectedItems.add(bucket.id)
+                                }
+                            } else {
+                                onItemClick(index, item)
+                            }
+                        },
+                        modifier = Modifier
+                            .defaultAnimateItem()
+                            .onSizeChanged { size ->
+                                state.bucketItemSize = size
+                            },
+                    )
+                }
+            }
+        }
+    }
 }
 
 @Composable
@@ -183,7 +393,7 @@ fun SketchesMediaFilesGrid(
         items(
             count = files.size,
             key = { index -> SketchesMediaGridItemKey.File(id = files[index].id) },
-            span = { SketchesMediaGridItemSpan.Single.get(this) },
+            span = { SketchesMediaGridItemSpan.Single.get() },
             contentType = { SketchesMediaGridItemContentType.File },
         ) { index ->
             val file by rememberUpdatedState(files[index])
@@ -257,7 +467,7 @@ fun SketchesGroupingByMonthMediaFilesGrid(
                         year = groupDate.year,
                         month = groupDate.monthValue,
                     ),
-                    span = { SketchesMediaGridItemSpan.Line.get(this) },
+                    span = { SketchesMediaGridItemSpan.Line.get() },
                     contentType = SketchesMediaGridItemContentType.Date,
                 ) {
                     DateItem(
@@ -272,7 +482,7 @@ fun SketchesGroupingByMonthMediaFilesGrid(
                 items(
                     count = groupSize,
                     key = { index -> SketchesMediaGridItemKey.File(files[index + groupOffset].id) },
-                    span = { SketchesMediaGridItemSpan.Single.get(this) },
+                    span = { SketchesMediaGridItemSpan.Single.get() },
                     contentType = { SketchesMediaGridItemContentType.File },
                 ) { index ->
                     val file by rememberUpdatedState(files[index + groupOffset])
@@ -331,7 +541,7 @@ fun SketchesMediaBucketsGrid(
         items(
             count = buckets.size,
             key = { index -> SketchesMediaGridItemKey.Bucket(id = buckets[index].id) },
-            span = { SketchesMediaGridItemSpan.Single.get(this) },
+            span = { SketchesMediaGridItemSpan.Single.get() },
             contentType = { SketchesMediaGridItemContentType.Bucket },
         ) { index ->
             val bucket by rememberUpdatedState(buckets[index])
