@@ -509,20 +509,14 @@ private inline fun invalidateZoom(
     val maxOffsetX = (containerSize.width - (contentSize.width * newScale)) / 2F
     val newOffsetX = if (maxOffsetX < 0F) {
         (((currentOffsetX + relativeTarget.x) * scaleFactor) - relativeTarget.x + shift.x)
-            .fastCoerceIn(
-                minimumValue = +maxOffsetX,
-                maximumValue = -maxOffsetX,
-            )
+            .fastCoerceIn(+maxOffsetX, -maxOffsetX)
     } else {
         0F
     }
     val maxOffsetY = (containerSize.height - (contentSize.height * newScale)) / 2F
     val newOffsetY = if (maxOffsetY < 0F) {
         (((currentOffsetY + relativeTarget.y) * scaleFactor) - relativeTarget.y + shift.y)
-            .fastCoerceIn(
-                minimumValue = +maxOffsetY,
-                maximumValue = -maxOffsetY,
-            )
+            .fastCoerceIn(+maxOffsetY, -maxOffsetY)
     } else {
         0F
     }
