@@ -28,6 +28,7 @@ import kotlin.math.sqrt
 import android.app.ActivityManager
 import android.content.Context
 import android.content.pm.ApplicationInfo
+import android.os.Build
 import coil3.size.Size
 import com.github.yuriybudiyev.sketches.core.math.floorEven
 
@@ -56,6 +57,9 @@ fun Context.getMaxMediaMemory(): Int =
  * allowing pixels to take 15% of max memory.
  */
 fun Context.getMaxBitmapSize(): Size {
-    val size = floorEven(sqrt(getMaxMemory().toDouble() * 0.0375).toInt())
+    var size = floorEven(sqrt(getMaxMemory().toDouble() * 0.0375).toInt())
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S && size > 4480) {
+        size = 4480
+    }
     return Size(width = size, height = size)
 }
