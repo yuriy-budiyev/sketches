@@ -75,10 +75,12 @@ fun SketchesAlertDialog(
             )
         },
         onDismissRequest = onNegativeResult,
-        modifier = when (windowSizeClass.widthSizeClass) {
-            WindowWidthSizeClass.Compact -> Modifier.fillMaxWidth()
-            else -> Modifier.wrapContentWidth()
-        },
+        modifier =
+            if (windowSizeClass.widthSizeClass == WindowWidthSizeClass.Compact) {
+                Modifier.fillMaxWidth()
+            } else {
+                Modifier.wrapContentWidth()
+            },
     )
 }
 
