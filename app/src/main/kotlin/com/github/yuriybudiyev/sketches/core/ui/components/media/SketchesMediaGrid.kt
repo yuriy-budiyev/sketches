@@ -364,7 +364,6 @@ private fun DateItem(
     modifier: Modifier = Modifier,
 ) {
     val locale = LocalLocale.current
-    val nowDate = remember { LocalDate.now() }
     val dateFormatterMonth = remember(locale) {
         DateTimeFormatterBuilder()
             .appendText(
@@ -388,7 +387,7 @@ private fun DateItem(
     }
     val colorScheme = MaterialTheme.colorScheme
     Text(
-        text = if (nowDate.year == date.year) {
+        text = if (LocalDate.now().year == date.year) {
             dateFormatterMonth.format(date).capitalizeFirstChar()
         } else {
             dateFormatterMonthYear.format(date).capitalizeFirstChar()
