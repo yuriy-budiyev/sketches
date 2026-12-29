@@ -151,10 +151,6 @@ sealed interface SketchesMediaGridItemSpan {
 @Immutable
 sealed interface SketchesMediaGridItem {
 
-    val id: Long
-
-    val isSelectable: Boolean
-
     val key: SketchesMediaGridItemKey
 
     val contentType: SketchesMediaGridItemContentType
@@ -163,10 +159,6 @@ sealed interface SketchesMediaGridItem {
 
     @Immutable
     data class Date(val date: LocalDate): SketchesMediaGridItem {
-
-        override val id: Long = date.toEpochDay()
-
-        override val isSelectable: Boolean = false
 
         override val key: SketchesMediaGridItemKey =
             SketchesMediaGridItemKey.Date(date.year, date.monthValue)
@@ -181,10 +173,6 @@ sealed interface SketchesMediaGridItem {
     @Immutable
     data class File(val file: MediaFile): SketchesMediaGridItem {
 
-        override val id: Long = file.id
-
-        override val isSelectable: Boolean = true
-
         override val key: SketchesMediaGridItemKey =
             SketchesMediaGridItemKey.File(file.id)
 
@@ -197,10 +185,6 @@ sealed interface SketchesMediaGridItem {
 
     @Immutable
     data class Bucket(val bucket: MediaBucket): SketchesMediaGridItem {
-
-        override val id: Long = bucket.id
-
-        override val isSelectable: Boolean = true
 
         override val key: SketchesMediaGridItemKey =
             SketchesMediaGridItemKey.Bucket(bucket.id)
@@ -237,7 +221,10 @@ fun rememberSketchesMediaGridState(
     initialFirstVisibleItemScrollOffset: Int = 0,
 ): SketchesMediaGridState =
     remember {
-        SketchesMediaGridStateImpl(initialFirstVisibleItemIndex, initialFirstVisibleItemScrollOffset)
+        SketchesMediaGridStateImpl(
+            initialFirstVisibleItemIndex,
+            initialFirstVisibleItemScrollOffset,
+        )
     }
 
 sealed interface SketchesMediaGridState {
