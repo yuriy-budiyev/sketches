@@ -36,6 +36,7 @@ import kotlinx.parcelize.Parcelize
 import android.os.Parcelable
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.collection.MutableObjectLongMap
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.animateScrollBy
@@ -53,12 +54,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
-import androidx.compose.runtime.MutableLongState
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -227,44 +227,55 @@ fun rememberSketchesMediaGridState(
         )
     }
 
+@Stable
 sealed interface SketchesMediaGridState {
+
+    val canScrollForward: Boolean
+
+    val canScrollBackward: Boolean
 
     suspend fun scrollToTop()
 }
 
+@Stable
 private class SketchesMediaGridStateImpl(
     initialFirstVisibleItemIndex: Int,
     initialFirstVisibleItemScrollOffset: Int,
 ): SketchesMediaGridState {
 
     val lazyGridState: LazyGridState =
-        LazyGridState(initialFirstVisibleItemIndex, initialFirstVisibleItemScrollOffset)
+        LazyGridState(
+            initialFirstVisibleItemIndex,
+            initialFirstVisibleItemScrollOffset,
+        )
+
+    override val canScrollForward: Boolean
+        get() = lazyGridState.canScrollForward
+
+    override val canScrollBackward: Boolean
+        get() = lazyGridState.canScrollBackward
 
     override suspend fun scrollToTop() {
         /* no-op */
     }
 
-    var dateItemSize: IntSize
-        get() = IntSize(dateItemSizeState.longValue)
-        set(value) {
-            dateItemSizeState.longValue = value.packedValue
-        }
+    fun setItems(items: List<SketchesMediaGridItem>) {
+        this.items = items
+    }
 
-    var fileItemSize: IntSize
-        get() = IntSize(fileItemSizeState.longValue)
-        set(value) {
-            fileItemSizeState.longValue = value.packedValue
-        }
+    fun clearItems() {
+        this.items = null
+    }
 
-    var bucketItemSize: IntSize
-        get() = IntSize(bucketItemSizeState.longValue)
-        set(value) {
-            bucketItemSizeState.longValue = value.packedValue
-        }
+    private fun getItemSize(contentType: SketchesMediaGridItemContentType): IntSize =
+        IntSize(itemSizes.getOrDefault(contentType, IntSize.Zero.packedValue))
 
-    private val dateItemSizeState: MutableLongState = mutableLongStateOf(IntSize.Zero.packedValue)
-    private val fileItemSizeState: MutableLongState = mutableLongStateOf(IntSize.Zero.packedValue)
-    private val bucketItemSizeState: MutableLongState = mutableLongStateOf(IntSize.Zero.packedValue)
+    fun setItemSize(contentType: SketchesMediaGridItemContentType, size: IntSize) {
+        itemSizes[contentType] = size.packedValue
+    }
+
+    private var items: List<SketchesMediaGridItem>? = null
+    private val itemSizes: MutableObjectLongMap<SketchesMediaGridItemContentType> = MutableObjectLongMap()
 }
 
 @Composable
@@ -279,6 +290,12 @@ fun SketchesMediaGrid(
 ) {
     require(state is SketchesMediaGridStateImpl) {
         "state should be obtained only by call to rememberSketchesMediaGridState"
+    }
+    DisposableEffect(state, items) {
+        state.setItems(items)
+        onDispose {
+            state.clearItems()
+        }
     }
     val items by rememberUpdatedState(items)
     val selectedItems by rememberUpdatedState(selectedItems)
@@ -303,7 +320,7 @@ fun SketchesMediaGrid(
                         modifier = Modifier
                             .defaultAnimateItem()
                             .onSizeChanged { size ->
-                                state.dateItemSize = size
+                                state.setItemSize(item.contentType, size)
                             },
                     )
                 }
@@ -333,7 +350,7 @@ fun SketchesMediaGrid(
                         modifier = Modifier
                             .defaultAnimateItem()
                             .onSizeChanged { size ->
-                                state.fileItemSize = size
+                                state.setItemSize(item.contentType, size)
                             },
                     )
                 }
@@ -365,7 +382,7 @@ fun SketchesMediaGrid(
                         modifier = Modifier
                             .defaultAnimateItem()
                             .onSizeChanged { size ->
-                                state.bucketItemSize = size
+                                state.setItemSize(item.contentType, size)
                             },
                     )
                 }
