@@ -29,7 +29,6 @@ import java.time.LocalDateTime
 import java.time.format.DateTimeFormatterBuilder
 import java.time.format.TextStyle
 import java.time.temporal.ChronoField
-import java.util.Locale
 import kotlin.contracts.InvocationKind
 import kotlin.contracts.contract
 import kotlinx.parcelize.Parcelize
@@ -72,6 +71,7 @@ import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -268,7 +268,8 @@ fun SketchesGroupingByMonthMediaFilesGrid(
                     span = { SketchesMediaGridItemSpan.Single.get() },
                     contentType = { SketchesMediaGridItemContentType.File },
                 ) { index ->
-                    val file by rememberUpdatedState(files[index + groupOffset])
+                    val fileIndex = index + groupOffset
+                    val file by rememberUpdatedState(files[fileIndex])
                     val fileSelected by remember { computedStateOf { selectedFiles.contains(file.id) } }
                     MediaFileItem(
                         data = file.data,
@@ -287,7 +288,7 @@ fun SketchesGroupingByMonthMediaFilesGrid(
                                     selectedFiles.add(file.id)
                                 }
                             } else {
-                                onItemClick(index, file)
+                                onItemClick(fileIndex, file)
                             }
                         },
                         modifier = Modifier
@@ -362,16 +363,17 @@ private fun DateItem(
     date: LocalDate,
     modifier: Modifier = Modifier,
 ) {
+    val locale = LocalLocale.current
     val nowDate = remember { LocalDate.now() }
-    val dateFormatterMonth = remember {
+    val dateFormatterMonth = remember(locale) {
         DateTimeFormatterBuilder()
             .appendText(
                 ChronoField.MONTH_OF_YEAR,
                 TextStyle.FULL_STANDALONE,
             )
-            .toFormatter(Locale.getDefault())
+            .toFormatter(locale.platformLocale)
     }
-    val dateFormatterMonthYear = remember {
+    val dateFormatterMonthYear = remember(locale) {
         DateTimeFormatterBuilder()
             .appendText(
                 ChronoField.MONTH_OF_YEAR,
@@ -382,7 +384,7 @@ private fun DateItem(
                 ChronoField.YEAR,
                 TextStyle.FULL_STANDALONE,
             )
-            .toFormatter(Locale.getDefault())
+            .toFormatter(locale.platformLocale)
     }
     val colorScheme = MaterialTheme.colorScheme
     Text(
@@ -709,7 +711,7 @@ class SketchesGroupingByMonthMediaFilesGridSpec {
         val oldValue = longValue
         val d1 = unpackInt1(newValue) - unpackInt1(oldValue)
         val d2 = unpackInt2(newValue) - unpackInt2(oldValue)
-        if (d1 < -1 || d1 > 0 || d2 < -1 || d2 > 0) {
+        if ((d1 != 0 && d1 != -1) || (d2 != 0 && d2 != -1)) {
             longValue = newValue
         }
     }

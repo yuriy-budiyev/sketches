@@ -631,10 +631,13 @@ private fun MediaInfoBottomSheet(
     onDismissRequest: () -> Unit,
 ) {
     val context = LocalContext.current
-    val scrollState = rememberScrollState()
-    val dateFormatter = remember {
-        DateTimeFormatter.ofLocalizedDateTime(FormatStyle.FULL, FormatStyle.SHORT)
+    val locale = LocalLocale.current
+    val dateFormatter = remember(locale) {
+        DateTimeFormatter
+            .ofLocalizedDateTime(FormatStyle.FULL, FormatStyle.SHORT)
+            .withLocale(locale.platformLocale)
     }
+    val scrollState = rememberScrollState()
     ModalBottomSheet(
         sheetState = state,
         dragHandle = null,
