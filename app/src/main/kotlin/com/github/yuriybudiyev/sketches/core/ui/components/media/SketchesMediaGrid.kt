@@ -78,6 +78,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.util.unpackInt1
+import androidx.compose.ui.util.unpackInt2
 import com.github.yuriybudiyev.sketches.R
 import com.github.yuriybudiyev.sketches.core.data.model.MediaBucket
 import com.github.yuriybudiyev.sketches.core.data.model.MediaData
@@ -686,14 +688,31 @@ class SketchesGroupingByMonthMediaFilesGridSpec {
     var dateItemSize: IntSize
         get() = IntSize(dateItemSizeState.longValue)
         set(value) {
-            dateItemSizeState.longValue = value.packedValue
+            dateItemSizeState.invalidateAndSet(value.packedValue)
         }
 
     var fileItemSize: IntSize
         get() = IntSize(fileItemSizeState.longValue)
         set(value) {
-            fileItemSizeState.longValue = value.packedValue
+            fileItemSizeState.invalidateAndSet(value.packedValue)
         }
+
+    /**
+     * LazyGrid slot sizes may differ by one pixel when using
+     * either [androidx.compose.foundation.lazy.grid.GridCells.Fixed]
+     * or [androidx.compose.foundation.lazy.grid.GridCells.Adaptive],
+     * we only need the larger ones to the compute scroll distance along the main axis.
+     *
+     * See [androidx.compose.foundation.lazy.grid.calculateCellsCrossAxisSizeImpl].
+     */
+    private fun MutableLongState.invalidateAndSet(newValue: Long) {
+        val oldValue = longValue
+        val d1 = unpackInt1(newValue) - unpackInt1(oldValue)
+        val d2 = unpackInt2(newValue) - unpackInt2(oldValue)
+        if (d1 < -1 || d1 > 0 || d2 < -1 || d2 > 0) {
+            longValue = newValue
+        }
+    }
 
     private val dateItemSizeState: MutableLongState = mutableLongStateOf(IntSize.Zero.packedValue)
     private val fileItemSizeState: MutableLongState = mutableLongStateOf(IntSize.Zero.packedValue)
