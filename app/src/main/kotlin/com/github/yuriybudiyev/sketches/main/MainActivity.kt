@@ -52,6 +52,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.core.content.ContextCompat
@@ -184,7 +185,7 @@ class MainActivity: ComponentActivity() {
         setContent {
             @OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
             CompositionLocalProvider(
-                LocalDimens.provides(DefaultDimens()),
+                LocalDimens.provides(remember { DefaultDimens() }),
                 LocalShareManager.provides(shareManager),
                 LocalSystemBarsController.provides(systemBarsController),
                 LocalWindowSizeClass.provides(calculateWindowSizeClass(this)),

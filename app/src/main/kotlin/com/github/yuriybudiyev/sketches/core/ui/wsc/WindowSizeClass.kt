@@ -26,7 +26,7 @@ package com.github.yuriybudiyev.sketches.core.ui.wsc
 
 import androidx.compose.material3.windowsizeclass.WindowSizeClass
 import androidx.compose.runtime.ProvidableCompositionLocal
-import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.compositionLocalOf
 
 val LocalWindowSizeClass: ProvidableCompositionLocal<WindowSizeClass> =
-    staticCompositionLocalOf { error("CompositionLocal LocalWindowSizeClass not present") }
+    compositionLocalOf { error("CompositionLocal LocalWindowSizeClass not present") }
