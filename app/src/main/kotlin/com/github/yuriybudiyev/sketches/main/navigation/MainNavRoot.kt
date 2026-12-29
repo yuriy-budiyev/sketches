@@ -205,7 +205,7 @@ fun MainNavRoot(
     val viewModelStoreOwner = checkNotNull(LocalViewModelStoreOwner.current) {
         "No ViewModelStoreOwner was provided via LocalViewModelStoreOwner"
     }
-    val navEntryDecorator = remember(viewModelStoreOwner) {
+    val navEntryDecorator = remember(saveableStateHolder, viewModelStoreOwner) {
         val viewModelStoreViewModelProvider = ViewModelProvider.create(
             store = viewModelStoreOwner.viewModelStore,
             factory = viewModelFactory { initializer { ViewModelStoreViewModel() } },
@@ -257,7 +257,7 @@ fun MainNavRoot(
     }
     val navEntries = rememberDecoratedNavEntries(
         backStack = navBackStack,
-        entryDecorators = listOf(navEntryDecorator),
+        entryDecorators = remember(navEntryDecorator) { listOf(navEntryDecorator) },
         entryProvider = navEntryProvider,
     )
     val navResultStore = rememberNavResultStore()
@@ -267,7 +267,7 @@ fun MainNavRoot(
     SharedTransitionScope { transitionModifier ->
         val sceneState = rememberSceneState(
             entries = navEntries,
-            sceneStrategies = listOf(NavRouteSceneStrategy()),
+            sceneStrategies = remember { listOf(NavRouteSceneStrategy()) },
             sharedTransitionScope = this@SharedTransitionScope,
             onBack = { navBackStack.removeLastOrNull() },
         )
@@ -301,27 +301,9 @@ fun MainNavRoot(
                     sceneState = sceneState,
                     navigationEventState = navEventState,
                     modifier = Modifier.matchParentSize(),
-                    transitionSpec = {
-                        ContentTransform(
-                            targetContentEnter = fadeIn(slowAnimationSpec()),
-                            initialContentExit = fadeOut(slowAnimationSpec()),
-                            sizeTransform = null,
-                        )
-                    },
-                    popTransitionSpec = {
-                        ContentTransform(
-                            targetContentEnter = fadeIn(slowAnimationSpec()),
-                            initialContentExit = fadeOut(slowAnimationSpec()),
-                            sizeTransform = null,
-                        )
-                    },
-                    predictivePopTransitionSpec = {
-                        ContentTransform(
-                            targetContentEnter = fadeIn(slowAnimationSpec()),
-                            initialContentExit = fadeOut(slowAnimationSpec()),
-                            sizeTransform = null,
-                        )
-                    },
+                    transitionSpec = { navContentTransform() },
+                    popTransitionSpec = { navContentTransform() },
+                    predictivePopTransitionSpec = { navContentTransform() },
                 )
             }
             DefaultAnimatedVisibility(
@@ -613,6 +595,13 @@ private fun checkCurrentlyInRootOrNavigatingBackToRoot(
         navEventState.transitionState is NavigationEventTransitionState.InProgress ||
         navBackStackSize > 0 && navBackStack[navBackStackSize - 1] is RootNavRoute
 }
+
+private fun navContentTransform(): ContentTransform =
+    ContentTransform(
+        targetContentEnter = fadeIn(slowAnimationSpec()),
+        initialContentExit = fadeOut(slowAnimationSpec()),
+        sizeTransform = null,
+    )
 
 private fun <T> List<T>.fastDropLast(): List<T> {
     val source = this // Assume RandomAccess

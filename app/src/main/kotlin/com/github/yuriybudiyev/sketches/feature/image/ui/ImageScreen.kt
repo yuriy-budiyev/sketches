@@ -995,7 +995,7 @@ private fun MediaBar(
             alignment = Alignment.CenterHorizontally,
         ),
         verticalAlignment = Alignment.CenterVertically,
-        cacheWindow = DefaultLazyLayoutCacheWindow(),
+        cacheWindow = remember { DefaultLazyLayoutCacheWindow() },
     ) {
         items(
             count = files.size,
