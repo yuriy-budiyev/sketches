@@ -682,6 +682,6 @@ class MediaRepositoryImpl @Inject constructor(
             }
         }
 
-        private var lastCallTime: Long = SystemClock.uptimeMillis()
+        private var lastCallTime: Long = 0L
     }
 }
