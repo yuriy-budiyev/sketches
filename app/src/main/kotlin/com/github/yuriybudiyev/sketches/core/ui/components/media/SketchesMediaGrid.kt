@@ -594,7 +594,7 @@ suspend fun LazyGridState.fastAnimateScrollToStart(
         return
     }
     val dateItemSize = spec.dateItemSize.mainAxis(layoutInfo.orientation)
-    val mediaItemSize = spec.fileItemSize.mainAxis(layoutInfo.orientation)
+    val fileItemSize = spec.fileItemSize.mainAxis(layoutInfo.orientation)
     val scrollThreshold = layoutInfo.viewportSize.mainAxis(layoutInfo.orientation)
     val maxSpan = layoutInfo.maxSpan
     val itemSpacing = layoutInfo.mainAxisItemSpacing
@@ -625,7 +625,7 @@ suspend fun LazyGridState.fastAnimateScrollToStart(
             break@scrollLoop
         }
         repeat(groupSize / maxSpan) {
-            scrollAmount += mediaItemSize + itemSpacing
+            scrollAmount += fileItemSize + itemSpacing
             scrollIndex += maxSpan
             if (scrollAmount >= scrollThreshold || scrollIndex >= firstVisibleItemIndex) {
                 break@scrollLoop
@@ -633,7 +633,7 @@ suspend fun LazyGridState.fastAnimateScrollToStart(
         }
         val remainder = groupSize % maxSpan
         if (remainder > 0) {
-            scrollAmount += mediaItemSize + itemSpacing
+            scrollAmount += fileItemSize + itemSpacing
             scrollIndex += remainder
         }
         if (scrollAmount >= scrollThreshold || scrollIndex >= firstVisibleItemIndex) {
