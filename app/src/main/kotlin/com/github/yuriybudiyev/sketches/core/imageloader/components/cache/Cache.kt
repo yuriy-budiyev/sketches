@@ -290,20 +290,16 @@ class ImageMemoryCache private constructor(maxSize: Int) {
 
 private val AllowLocalDiskCacheKey: Extras.Key<Boolean> = Extras.Key(default = false)
 
-@Suppress("NOTHING_TO_INLINE")
 private inline operator fun <K: Any, V: Any> LruCache<K, V>.set(key: K, value: V) {
     put(key, value)
 }
 
-@Suppress("NOTHING_TO_INLINE")
 private inline fun Image.isHardwareBitmap(): Boolean =
     this is BitmapImage && bitmap.config == Bitmap.Config.HARDWARE
 
-@Suppress("NOTHING_TO_INLINE")
 private inline fun Image.isSizeFits(targetSize: Int): Boolean =
     checkSizeFits(width, height, targetSize)
 
-@Suppress("NOTHING_TO_INLINE")
 private inline fun checkSizeFits(width: Int, height: Int, targetSize: Int): Boolean {
     val threshold = targetSize - 4 // Allow 4px inaccuracy, result image dimensions can differ from requested.
     return width >= threshold && height >= threshold

@@ -24,8 +24,6 @@
 
 package com.github.yuriybudiyev.sketches.feature.images.ui
 
-import kotlin.contracts.InvocationKind
-import kotlin.contracts.contract
 import kotlinx.coroutines.launch
 import android.app.Activity
 import android.net.Uri
@@ -40,7 +38,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -81,20 +78,18 @@ import com.github.yuriybudiyev.sketches.core.ui.components.appbar.actions.Select
 import com.github.yuriybudiyev.sketches.core.ui.components.appbar.actions.ShareAction
 import com.github.yuriybudiyev.sketches.core.ui.components.appbar.actions.SimpleAction
 import com.github.yuriybudiyev.sketches.core.ui.components.media.SketchesGroupingByMonthMediaFilesGrid
-import com.github.yuriybudiyev.sketches.core.ui.components.media.SketchesMediaGridItemContentType
 import com.github.yuriybudiyev.sketches.core.ui.components.media.batch.BatchAction
 import com.github.yuriybudiyev.sketches.core.ui.components.media.batch.MediaBatchHandler
 import com.github.yuriybudiyev.sketches.core.ui.components.media.batch.rememberMediaBatchState
 import com.github.yuriybudiyev.sketches.core.ui.components.media.batch.toMediaDescriptorList
 import com.github.yuriybudiyev.sketches.core.ui.components.media.batch.toUriList
-import com.github.yuriybudiyev.sketches.core.ui.components.media.calculateMediaIndexWithMonthGroups
-import com.github.yuriybudiyev.sketches.core.ui.components.media.fastAnimateScrollToStart
+import com.github.yuriybudiyev.sketches.core.ui.components.media.fastAnimateScrollToStartWithMonthGroups
 import com.github.yuriybudiyev.sketches.core.ui.components.media.rememberSketchesGroupingByMonthMediaFilesGridSpec
+import com.github.yuriybudiyev.sketches.core.ui.components.media.scrollToItemWithMonthGroups
 import com.github.yuriybudiyev.sketches.core.ui.graphics.solidColorBackground
 import com.github.yuriybudiyev.sketches.core.ui.graphics.verticalGradientBackground
 import com.github.yuriybudiyev.sketches.core.ui.graphics.withLowTransparency
 import com.github.yuriybudiyev.sketches.core.ui.utils.rememberLastScrollDirectionScrollConnection
-import com.github.yuriybudiyev.sketches.core.ui.utils.scrollToItem
 import com.github.yuriybudiyev.sketches.feature.image.navigation.ImageScreenNavResult
 import com.github.yuriybudiyev.sketches.feature.images.navigation.ImagesNavRoute
 
@@ -181,7 +176,7 @@ fun ImagesScreen(
                 selectedFiles.removeAll(mediaBatchState.currentBatch)
                 mediaBatchState.reset()
                 if (selectedFiles.isNotEmpty()) {
-                    mediaGridState.scrollToItem(
+                    mediaGridState.scrollToItemWithMonthGroups(
                         files = allFiles,
                         snapToClosestEdge = false,
                     ) { _, file ->
@@ -205,7 +200,7 @@ fun ImagesScreen(
         }
     }
     NavResultHandler<ImageScreenNavResult> { result ->
-        mediaGridState.scrollToItem(
+        mediaGridState.scrollToItemWithMonthGroups(
             files = allFiles,
             snapToClosestEdge = true,
         ) { index, _ ->
@@ -228,7 +223,7 @@ fun ImagesScreen(
             coroutineScope.launch {
                 if (allFiles.isNotEmpty()) {
                     mediaGridScrollConnection.reset()
-                    mediaGridState.fastAnimateScrollToStart(
+                    mediaGridState.fastAnimateScrollToStartWithMonthGroups(
                         spec = mediaGridSpec,
                         files = allFiles,
                     )
@@ -387,31 +382,6 @@ fun ImagesScreen(
                 },
             )
         }
-    }
-}
-
-private suspend inline fun LazyGridState.scrollToItem(
-    files: Collection<MediaFile>,
-    snapToClosestEdge: Boolean,
-    predicate: (index: Int, file: MediaFile) -> Boolean,
-) {
-    contract {
-        callsInPlace(predicate, InvocationKind.UNKNOWN)
-    }
-    if (files.isEmpty()) {
-        return
-    }
-    val itemIndex = calculateMediaIndexWithMonthGroups(
-        files = files,
-        predicate = predicate,
-    )
-    if (itemIndex != -1) {
-        scrollToItem(
-            index = itemIndex,
-            contentType = SketchesMediaGridItemContentType.File,
-            snapToClosestEdge = snapToClosestEdge,
-            onlyIfItemAtIndexIsNotVisible = true,
-        )
     }
 }
 

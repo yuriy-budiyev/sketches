@@ -95,6 +95,7 @@ import com.github.yuriybudiyev.sketches.core.ui.graphics.withHighTransparency
 import com.github.yuriybudiyev.sketches.core.ui.graphics.withLowTransparency
 import com.github.yuriybudiyev.sketches.core.ui.graphics.withMediumTransparency
 import com.github.yuriybudiyev.sketches.core.ui.utils.mainAxis
+import com.github.yuriybudiyev.sketches.core.ui.utils.scrollToItem
 
 @Immutable
 sealed interface SketchesMediaGridItemKey: Parcelable {
@@ -180,19 +181,10 @@ fun SketchesMediaFilesGrid(
                 mediaType = file.mediaType,
                 isSelected = fileSelected,
                 onLongClick = {
-                    if (selectedFiles.isEmpty()) {
-                        selectedFiles.add(file.id)
-                    }
+                    startSelection(selectedFiles, file.id)
                 },
                 onClick = {
-                    if (selectedFiles.isNotEmpty()) {
-                        val fileId = file.id
-                        if (selectedFiles.contains(fileId)) {
-                            selectedFiles.remove(fileId)
-                        } else {
-                            selectedFiles.add(fileId)
-                        }
-                    } else {
+                    processSelection(selectedFiles, file.id) {
                         onItemClick(index, file)
                     }
                 },
@@ -277,20 +269,11 @@ fun SketchesGroupingByMonthMediaFilesGrid(
                         mediaType = file.mediaType,
                         isSelected = fileSelected,
                         onLongClick = {
-                            if (selectedFiles.isEmpty()) {
-                                selectedFiles.add(file.id)
-                            }
+                            startSelection(selectedFiles, file.id)
                         },
                         onClick = {
-                            if (selectedFiles.isNotEmpty()) {
-                                val fileId = file.id
-                                if (selectedFiles.contains(fileId)) {
-                                    selectedFiles.remove(fileId)
-                                } else {
-                                    selectedFiles.add(fileId)
-                                }
-                            } else {
-                                onItemClick(fileIndex, file)
+                            processSelection(selectedFiles, file.id) {
+                                onItemClick(index, file)
                             }
                         },
                         modifier = Modifier
@@ -339,19 +322,10 @@ fun SketchesMediaBucketsGrid(
                 isHidden = bucket.isHidden,
                 isSelected = bucketSelected,
                 onLongClick = {
-                    if (selectedBuckets.isEmpty()) {
-                        selectedBuckets.add(bucket.id)
-                    }
+                    startSelection(selectedBuckets, bucket.id)
                 },
                 onClick = {
-                    if (selectedBuckets.isNotEmpty()) {
-                        val bucketId = bucket.id
-                        if (selectedBuckets.contains(bucketId)) {
-                            selectedBuckets.remove(bucketId)
-                        } else {
-                            selectedBuckets.add(bucketId)
-                        }
-                    } else {
+                    processSelection(selectedBuckets, bucket.id) {
                         onItemClick(index, bucket)
                     }
                 },
@@ -589,7 +563,7 @@ private fun ItemIcon(
 /**
  * For [SketchesGroupingByMonthMediaFilesGrid] only
  */
-suspend fun LazyGridState.fastAnimateScrollToStart(
+suspend fun LazyGridState.fastAnimateScrollToStartWithMonthGroups(
     spec: SketchesGroupingByMonthMediaFilesGridSpec,
     files: List<MediaFile>,
 ) {
@@ -659,12 +633,19 @@ suspend fun LazyGridState.fastAnimateScrollToStart(
     )
 }
 
-inline fun calculateMediaIndexWithMonthGroups(
+/**
+ * For [SketchesGroupingByMonthMediaFilesGrid] only
+ */
+suspend inline fun LazyGridState.scrollToItemWithMonthGroups(
     files: Collection<MediaFile>,
+    snapToClosestEdge: Boolean,
     predicate: (index: Int, file: MediaFile) -> Boolean,
-): Int {
+) {
     contract {
         callsInPlace(predicate, InvocationKind.UNKNOWN)
+    }
+    if (files.isEmpty()) {
+        return
     }
     var offset = 0
     var fileIndex = -1
@@ -680,10 +661,14 @@ inline fun calculateMediaIndexWithMonthGroups(
         }
         previousDate = currentDate
     }
-    if (fileIndex == -1) {
-        return -1
+    if (fileIndex != -1) {
+        scrollToItem(
+            index = fileIndex + offset,
+            contentType = SketchesMediaGridItemContentType.File,
+            snapToClosestEdge = snapToClosestEdge,
+            onlyIfItemAtIndexIsNotVisible = true,
+        )
     }
-    return fileIndex + offset
 }
 
 @Stable
@@ -752,4 +737,38 @@ private object SketchesGroupingByMonthMediaFilesGridSpecSaver:
         value: SketchesGroupingByMonthMediaFilesGridSpecConfig,
     ): SketchesGroupingByMonthMediaFilesGridSpec =
         SketchesGroupingByMonthMediaFilesGridSpec().apply { setConfig(value) }
+}
+
+private inline fun <T: Any> startSelection(
+    selection: SnapshotStateSet<T>,
+    selectable: T,
+    onAlreadyStarted: () -> Unit = { },
+) {
+    contract {
+        callsInPlace(onAlreadyStarted, InvocationKind.AT_MOST_ONCE)
+    }
+    if (selection.isEmpty()) {
+        selection.add(selectable)
+    } else {
+        onAlreadyStarted()
+    }
+}
+
+private inline fun <T: Any> processSelection(
+    selection: SnapshotStateSet<T>,
+    selectable: T,
+    onNothingSelected: () -> Unit = { },
+) {
+    contract {
+        callsInPlace(onNothingSelected, InvocationKind.AT_MOST_ONCE)
+    }
+    if (selection.isNotEmpty()) {
+        if (selection.contains(selectable)) {
+            selection.remove(selectable)
+        } else {
+            selection.add(selectable)
+        }
+    } else {
+        onNothingSelected()
+    }
 }
