@@ -307,7 +307,7 @@ fun SketchesGroupingByMonthMediaFilesGrid(
 fun SketchesMediaBucketsGrid(
     buckets: List<MediaBucket>,
     selectedBuckets: SnapshotStateSet<Long>,
-    onItemClick: (index: Int, file: MediaBucket) -> Unit,
+    onItemClick: (index: Int, bucket: MediaBucket) -> Unit,
     modifier: Modifier = Modifier,
     state: LazyGridState = rememberLazyGridState(),
     overlayTop: Boolean = false,
