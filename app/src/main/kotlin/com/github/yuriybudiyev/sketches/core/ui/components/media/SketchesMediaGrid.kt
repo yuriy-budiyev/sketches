@@ -186,10 +186,11 @@ fun SketchesMediaFilesGrid(
                 },
                 onClick = {
                     if (selectedFiles.isNotEmpty()) {
-                        if (fileSelected) {
-                            selectedFiles.remove(file.id)
+                        val fileId = file.id
+                        if (selectedFiles.contains(fileId)) {
+                            selectedFiles.remove(fileId)
                         } else {
-                            selectedFiles.add(file.id)
+                            selectedFiles.add(fileId)
                         }
                     } else {
                         onItemClick(index, file)
@@ -282,10 +283,11 @@ fun SketchesGroupingByMonthMediaFilesGrid(
                         },
                         onClick = {
                             if (selectedFiles.isNotEmpty()) {
-                                if (fileSelected) {
-                                    selectedFiles.remove(file.id)
+                                val fileId = file.id
+                                if (selectedFiles.contains(fileId)) {
+                                    selectedFiles.remove(fileId)
                                 } else {
-                                    selectedFiles.add(file.id)
+                                    selectedFiles.add(fileId)
                                 }
                             } else {
                                 onItemClick(fileIndex, file)
@@ -343,10 +345,11 @@ fun SketchesMediaBucketsGrid(
                 },
                 onClick = {
                     if (selectedBuckets.isNotEmpty()) {
-                        if (bucketSelected) {
-                            selectedBuckets.remove(bucket.id)
+                        val bucketId = bucket.id
+                        if (selectedBuckets.contains(bucketId)) {
+                            selectedBuckets.remove(bucketId)
                         } else {
-                            selectedBuckets.add(bucket.id)
+                            selectedBuckets.add(bucketId)
                         }
                     } else {
                         onItemClick(index, bucket)
