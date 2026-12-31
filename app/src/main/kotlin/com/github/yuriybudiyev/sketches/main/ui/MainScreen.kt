@@ -54,6 +54,7 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.github.yuriybudiyev.sketches.R
@@ -68,11 +69,12 @@ import com.github.yuriybudiyev.sketches.core.ui.graphics.solidColorBackground
 import com.github.yuriybudiyev.sketches.main.navigation.MainNavRoot
 
 @Composable
-fun MainScreen() {
+fun MainScreen(viewModel: MainScreenViewModel = hiltViewModel()) {
     val appContext by rememberUpdatedState(LocalContext.current.applicationContext)
     var mediaAccess by remember { mutableStateOf(appContext.checkMediaAccess()) }
     val mediaAccessLauncher = rememberMediaAccessRequestLauncher { result ->
         mediaAccess = result
+        viewModel.updateMediaAccess()
     }
     val onRequestMediaAccess = rememberOnRequestMediaAccess {
         mediaAccessLauncher.requestMediaAccess()
