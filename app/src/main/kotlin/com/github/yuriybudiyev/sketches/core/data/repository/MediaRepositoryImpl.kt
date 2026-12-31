@@ -107,10 +107,10 @@ class MediaRepositoryImpl @Inject constructor(
 
     override fun updateMediaAccess() {
         repositoryScope.launch {
-            updateMediaAccessMutex.withLock {
-                val current = currentMediaAccess
+            mediaAccessMutex.withLock {
+                val current = mediaAccess
                 val updated = appContext.checkMediaAccess()
-                currentMediaAccess = updated
+                mediaAccess = updated
                 if (current != updated || updated == MediaAccess.UserSelected) {
                     updateMedia()
                 }
@@ -525,17 +525,19 @@ class MediaRepositoryImpl @Inject constructor(
     private fun startBookmarksGarbageCollection() {
         repositoryScope.launch {
             entitiesFlow.collectLatest { entities ->
-                val entitiesIds =
-                    entities.mapTo(newLinkedHashSet(entities.size)) { entity -> entity.id }
-                val bookmarksByMediaIds = bookmarksByMediaIdsFlow.first()
-                val bookmarksToDelete = bookmarksByMediaIds.asSequence()
-                    .filter { [mediaId, _] -> !entitiesIds.contains(mediaId) }
-                    .map { [mediaId, _] -> mediaId }
-                    .toCollection(ArrayList(bookmarksByMediaIds.size))
-                    .apply { trimToSize() }
-                if (bookmarksToDelete.isNotEmpty()) {
-                    withContext(ioDispatcher) {
-                        bookmarksDao.delete(bookmarksToDelete)
+                if (mediaAccess != MediaAccess.None) {
+                    val entitiesIds =
+                        entities.mapTo(newLinkedHashSet(entities.size)) { entity -> entity.id }
+                    val bookmarksByMediaIds = bookmarksByMediaIdsFlow.first()
+                    val bookmarksToDelete = bookmarksByMediaIds.asSequence()
+                        .filter { [mediaId, _] -> !entitiesIds.contains(mediaId) }
+                        .map { [mediaId, _] -> mediaId }
+                        .toCollection(ArrayList(bookmarksByMediaIds.size))
+                        .apply { trimToSize() }
+                    if (bookmarksToDelete.isNotEmpty()) {
+                        withContext(ioDispatcher) {
+                            bookmarksDao.delete(bookmarksToDelete)
+                        }
                     }
                 }
             }
@@ -555,17 +557,19 @@ class MediaRepositoryImpl @Inject constructor(
     private fun startHiddenBucketsGarbageCollection() {
         repositoryScope.launch {
             entitiesFlow.collectLatest { entities ->
-                val bucketsIds =
-                    entities.mapTo(newLinkedHashSet(entities.size)) { entity -> entity.bucketId }
-                val hiddenBuckets = hiddenBucketsFlow.first()
-                val hiddenBucketsToDelete = hiddenBuckets
-                    .filterTo(ArrayList(hiddenBuckets.size)) { bucketId ->
-                        !bucketsIds.contains(bucketId)
-                    }
-                    .apply { trimToSize() }
-                if (hiddenBucketsToDelete.isNotEmpty()) {
-                    withContext(ioDispatcher) {
-                        hiddenBucketsDao.delete(hiddenBucketsToDelete)
+                if (mediaAccess != MediaAccess.None) {
+                    val bucketsIds =
+                        entities.mapTo(newLinkedHashSet(entities.size)) { entity -> entity.bucketId }
+                    val hiddenBuckets = hiddenBucketsFlow.first()
+                    val hiddenBucketsToDelete = hiddenBuckets
+                        .filterTo(ArrayList(hiddenBuckets.size)) { bucketId ->
+                            !bucketsIds.contains(bucketId)
+                        }
+                        .apply { trimToSize() }
+                    if (hiddenBucketsToDelete.isNotEmpty()) {
+                        withContext(ioDispatcher) {
+                            hiddenBucketsDao.delete(hiddenBucketsToDelete)
+                        }
                     }
                 }
             }
@@ -602,9 +606,9 @@ class MediaRepositoryImpl @Inject constructor(
     private val scheduleAllFilesUpdateMutex: Mutex = Mutex()
 
     @Volatile
-    private var currentMediaAccess: MediaAccess = appContext.checkMediaAccess()
+    private var mediaAccess: MediaAccess = appContext.checkMediaAccess()
 
-    private val updateMediaAccessMutex: Mutex = Mutex()
+    private val mediaAccessMutex: Mutex = Mutex()
 
     private val contentProviderMutex: Mutex = Mutex()
 

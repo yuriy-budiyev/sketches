@@ -379,7 +379,7 @@ private class SketchesZoomableBoxStateImpl(
 
     private val maxZoomState: MutableFloatState = mutableFloatStateOf(25F)
 
-    private val doubleTapZoomState: MutableFloatState = mutableFloatStateOf(3F)
+    private val doubleTapZoomState: MutableFloatState = mutableFloatStateOf(2.5F)
 
     private val scaleState: MutableFloatState = mutableFloatStateOf(1F)
 
