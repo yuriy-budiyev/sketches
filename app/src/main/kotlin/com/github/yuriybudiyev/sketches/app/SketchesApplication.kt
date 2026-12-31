@@ -33,6 +33,7 @@ import coil3.ImageLoader
 import coil3.SingletonImageLoader
 import coil3.annotation.DelicateCoilApi
 import com.github.yuriybudiyev.sketches.BuildConfig
+import com.github.yuriybudiyev.sketches.core.data.repository.MediaRepository
 
 @HiltAndroidApp
 class SketchesApplication: Application() {
@@ -49,8 +50,12 @@ class SketchesApplication: Application() {
     }
 
     @Inject
-    @OptIn(DelicateCoilApi::class)
-    fun setSingletonImageLoader(imageLoader: ImageLoader) {
+    fun initializeComponents(
+        @Suppress("unused")
+        mediaRepository: MediaRepository,
+        imageLoader: ImageLoader,
+    ) {
+        @OptIn(DelicateCoilApi::class)
         SingletonImageLoader.setUnsafe(imageLoader)
     }
 }
