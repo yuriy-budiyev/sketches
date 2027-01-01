@@ -119,6 +119,9 @@ class MediaRepositoryImpl @Inject constructor(
     }
 
     override suspend fun deleteMedia(uris: Collection<Uri>) {
+        if (mediaAccess == MediaAccess.None) {
+            return
+        }
         withContext(ioDispatcher) {
             val chunkSize = uris.size.coerceAtMost(MediaStoreBatchSize)
             val operations = ArrayList<ContentProviderOperation>(chunkSize)
@@ -128,7 +131,9 @@ class MediaRepositoryImpl @Inject constructor(
                 if (operations.size == chunkSize) {
                     @Suppress("RETURN_VALUE_NOT_USED")
                     contentProviderMutex.withLock {
-                        contentResolver.applyBatch(MediaStore.AUTHORITY, operations)
+                        if (mediaAccess != MediaAccess.None) {
+                            contentResolver.applyBatch(MediaStore.AUTHORITY, operations)
+                        }
                     }
                     operations.clear()
                 }
@@ -136,7 +141,9 @@ class MediaRepositoryImpl @Inject constructor(
             if (operations.isNotEmpty()) {
                 @Suppress("RETURN_VALUE_NOT_USED")
                 contentProviderMutex.withLock {
-                    contentResolver.applyBatch(MediaStore.AUTHORITY, operations)
+                    if (mediaAccess != MediaAccess.None) {
+                        contentResolver.applyBatch(MediaStore.AUTHORITY, operations)
+                    }
                 }
             }
         }
@@ -199,6 +206,10 @@ class MediaRepositoryImpl @Inject constructor(
     }
 
     private suspend fun updateMediaImpl() {
+        if (mediaAccess == MediaAccess.None) {
+            entitiesFlow.emit(emptyList())
+            return
+        }
         val imageEntities: List<MediaEntity>
         val videoEntities: List<MediaEntity>
         withContext(ioDispatcher) {
