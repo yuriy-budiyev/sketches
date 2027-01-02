@@ -115,7 +115,7 @@ fun SketchesZoomableBox(
     content: @Composable SketchesZoomableBoxScope.() -> Unit,
 ) {
     require(state is SketchesZoomableBoxStateImpl) {
-        "state should be obtained only by call to rememberSketchesZoomableBoxState"
+        "State should be obtained only by call to rememberSketchesZoomableBoxState"
     }
     val onTap by rememberUpdatedState(onTap)
     Box(
