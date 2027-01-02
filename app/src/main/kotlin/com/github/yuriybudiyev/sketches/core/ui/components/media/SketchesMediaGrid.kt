@@ -199,9 +199,15 @@ fun SketchesMediaFilesGrid(
 }
 
 @Composable
-fun rememberSketchesGroupingByMonthMediaFilesGridSpec(): SketchesGroupingByMonthMediaFilesGridSpec =
-    rememberSaveable(saver = SketchesGroupingByMonthMediaFilesGridSpecSaver) {
-        SketchesGroupingByMonthMediaFilesGridSpec()
+fun rememberSketchesGroupingByMonthMediaFilesGridState(
+    initialFirstVisibleItemIndex: Int = 0,
+    initialFirstVisibleItemScrollOffset: Int = 0,
+): SketchesGroupingByMonthMediaFilesGridState =
+    rememberSaveable(saver = SketchesGroupingByMonthMediaFilesGridStateSaver) {
+        SketchesGroupingByMonthMediaFilesGridState(
+            firstVisibleItemIndex = initialFirstVisibleItemIndex,
+            firstVisibleItemScrollOffset = initialFirstVisibleItemScrollOffset,
+        )
     }
 
 @Composable
@@ -210,8 +216,7 @@ fun SketchesGroupingByMonthMediaFilesGrid(
     selectedFiles: SnapshotStateSet<Long>,
     onItemClick: (index: Int, file: MediaFile) -> Unit,
     modifier: Modifier = Modifier,
-    state: LazyGridState = rememberLazyGridState(),
-    spec: SketchesGroupingByMonthMediaFilesGridSpec = rememberSketchesGroupingByMonthMediaFilesGridSpec(),
+    state: SketchesGroupingByMonthMediaFilesGridState = rememberSketchesGroupingByMonthMediaFilesGridState(),
     overlayTop: Boolean = false,
     overlayBottom: Boolean = false,
 ) {
@@ -220,7 +225,7 @@ fun SketchesGroupingByMonthMediaFilesGrid(
     val onItemClick by rememberUpdatedState(onItemClick)
     SketchesLazyGrid(
         modifier = modifier,
-        state = state,
+        state = state.lazyGridState,
         overlayTop = overlayTop,
         overlayBottom = overlayBottom,
     ) {
@@ -255,7 +260,7 @@ fun SketchesGroupingByMonthMediaFilesGrid(
                         modifier = Modifier
                             .defaultAnimateItem()
                             .onSizeChanged { size ->
-                                spec.dateItemSize = size
+                                state.dateItemSize = size
                             },
                     )
                 }
@@ -283,7 +288,7 @@ fun SketchesGroupingByMonthMediaFilesGrid(
                         modifier = Modifier
                             .defaultAnimateItem()
                             .onSizeChanged { size ->
-                                spec.fileItemSize = size
+                                state.fileItemSize = size
                             },
                     )
                 }
@@ -564,22 +569,20 @@ private fun ItemIcon(
     )
 }
 
-/**
- * For [SketchesGroupingByMonthMediaFilesGrid] only
- */
-suspend fun LazyGridState.fastAnimateScrollToStartWithMonthGroups(
-    spec: SketchesGroupingByMonthMediaFilesGridSpec,
-    files: List<MediaFile>,
-) {
-    if (layoutInfo.totalItemsCount == 0) {
-        return
-    }
+suspend fun SketchesGroupingByMonthMediaFilesGridState.fastAnimateScrollToStart(files: List<MediaFile>) {
+    val firstVisibleItemIndex = lazyGridState.firstVisibleItemIndex
+    val firstVisibleItemScrollOffset = lazyGridState.firstVisibleItemScrollOffset
     if (firstVisibleItemIndex == 0 && firstVisibleItemScrollOffset == 0) {
         return
     }
-    val dateItemSize = spec.dateItemSize.mainAxis(layoutInfo.orientation)
-    val fileItemSize = spec.fileItemSize.mainAxis(layoutInfo.orientation)
-    val scrollThreshold = layoutInfo.viewportSize.mainAxis(layoutInfo.orientation)
+    val layoutInfo = lazyGridState.layoutInfo
+    if (layoutInfo.totalItemsCount == 0) {
+        return
+    }
+    val orientation = layoutInfo.orientation
+    val dateItemSize = dateItemSize.mainAxis(orientation)
+    val fileItemSize = fileItemSize.mainAxis(orientation)
+    val scrollThreshold = layoutInfo.viewportSize.mainAxis(orientation)
     val maxSpan = layoutInfo.maxSpan
     val itemSpacing = layoutInfo.mainAxisItemSpacing
     var scrollIndex = 0
@@ -627,20 +630,17 @@ suspend fun LazyGridState.fastAnimateScrollToStartWithMonthGroups(
         fileIndex += groupSize
     }
     if (firstVisibleItemIndex > scrollIndex) {
-        scrollToItem(index = scrollIndex)
+        lazyGridState.scrollToItem(index = scrollIndex)
     } else {
         scrollAmount += firstVisibleItemScrollOffset
     }
-    animateScrollBy(
+    lazyGridState.animateScrollBy(
         value = -scrollAmount.toFloat(),
         animationSpec = defaultAnimationSpec(),
     )
 }
 
-/**
- * For [SketchesGroupingByMonthMediaFilesGrid] only
- */
-suspend inline fun LazyGridState.scrollToItemWithMonthGroups(
+suspend inline fun SketchesGroupingByMonthMediaFilesGridState.scrollToItem(
     files: Collection<MediaFile>,
     snapToClosestEdge: Boolean,
     predicate: (index: Int, file: MediaFile) -> Boolean,
@@ -666,7 +666,7 @@ suspend inline fun LazyGridState.scrollToItemWithMonthGroups(
         previousDate = currentDate
     }
     if (fileIndex != -1) {
-        scrollToItem(
+        lazyGridState.scrollToItem(
             index = fileIndex + offset,
             contentType = SketchesMediaGridItemContentType.File,
             snapToClosestEdge = snapToClosestEdge,
@@ -676,7 +676,16 @@ suspend inline fun LazyGridState.scrollToItemWithMonthGroups(
 }
 
 @Stable
-class SketchesGroupingByMonthMediaFilesGridSpec {
+class SketchesGroupingByMonthMediaFilesGridState(
+    firstVisibleItemIndex: Int,
+    firstVisibleItemScrollOffset: Int,
+) {
+
+    val lazyGridState: LazyGridState =
+        LazyGridState(
+            firstVisibleItemIndex,
+            firstVisibleItemScrollOffset,
+        )
 
     var dateItemSize: IntSize
         get() = IntSize(dateItemSizeState.longValue)
@@ -710,37 +719,50 @@ class SketchesGroupingByMonthMediaFilesGridSpec {
     private val dateItemSizeState: MutableLongState = mutableLongStateOf(IntSize.Zero.packedValue)
     private val fileItemSizeState: MutableLongState = mutableLongStateOf(IntSize.Zero.packedValue)
 
-    fun getConfig(): SketchesGroupingByMonthMediaFilesGridSpecConfig =
-        SketchesGroupingByMonthMediaFilesGridSpecConfig(
+    fun getConfig(): SketchesGroupingByMonthMediaFilesGridStateConfig =
+        SketchesGroupingByMonthMediaFilesGridStateConfig(
+            lazyGridStatePacked = packInts(
+                lazyGridState.firstVisibleItemIndex,
+                lazyGridState.firstVisibleItemScrollOffset,
+            ),
             dateItemSizePacked = dateItemSizeState.longValue,
             fileItemSizePacked = fileItemSizeState.longValue,
         )
 
-    fun setConfig(config: SketchesGroupingByMonthMediaFilesGridSpecConfig) {
-        dateItemSizeState.longValue = config.dateItemSizePacked
-        fileItemSizeState.longValue = config.fileItemSizePacked
+    fun setItemsSizeSpec(dateItemSizePacked: Long, fileItemSizePacked: Long) {
+        dateItemSizeState.longValue = dateItemSizePacked
+        fileItemSizeState.longValue = fileItemSizePacked
     }
 }
 
 @Immutable
 @Parcelize
-data class SketchesGroupingByMonthMediaFilesGridSpecConfig(
+data class SketchesGroupingByMonthMediaFilesGridStateConfig(
+    val lazyGridStatePacked: Long,
     val dateItemSizePacked: Long,
     val fileItemSizePacked: Long,
 ): Parcelable
 
-private object SketchesGroupingByMonthMediaFilesGridSpecSaver:
-    Saver<SketchesGroupingByMonthMediaFilesGridSpec, SketchesGroupingByMonthMediaFilesGridSpecConfig> {
+private object SketchesGroupingByMonthMediaFilesGridStateSaver:
+    Saver<SketchesGroupingByMonthMediaFilesGridState, SketchesGroupingByMonthMediaFilesGridStateConfig> {
 
     override fun SaverScope.save(
-        value: SketchesGroupingByMonthMediaFilesGridSpec,
-    ): SketchesGroupingByMonthMediaFilesGridSpecConfig =
+        value: SketchesGroupingByMonthMediaFilesGridState,
+    ): SketchesGroupingByMonthMediaFilesGridStateConfig =
         value.getConfig()
 
     override fun restore(
-        value: SketchesGroupingByMonthMediaFilesGridSpecConfig,
-    ): SketchesGroupingByMonthMediaFilesGridSpec =
-        SketchesGroupingByMonthMediaFilesGridSpec().apply { setConfig(value) }
+        value: SketchesGroupingByMonthMediaFilesGridStateConfig,
+    ): SketchesGroupingByMonthMediaFilesGridState =
+        SketchesGroupingByMonthMediaFilesGridState(
+            firstVisibleItemIndex = unpackInt1(value.lazyGridStatePacked),
+            firstVisibleItemScrollOffset = unpackInt2(value.lazyGridStatePacked),
+        ).apply {
+            setItemsSizeSpec(
+                dateItemSizePacked = value.dateItemSizePacked,
+                fileItemSizePacked = value.fileItemSizePacked,
+            )
+        }
 }
 
 private inline fun <T: Any> startSelection(

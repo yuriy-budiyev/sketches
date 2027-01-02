@@ -38,7 +38,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -83,9 +82,9 @@ import com.github.yuriybudiyev.sketches.core.ui.components.media.batch.MediaBatc
 import com.github.yuriybudiyev.sketches.core.ui.components.media.batch.rememberMediaBatchState
 import com.github.yuriybudiyev.sketches.core.ui.components.media.batch.toMediaDescriptorList
 import com.github.yuriybudiyev.sketches.core.ui.components.media.batch.toUriList
-import com.github.yuriybudiyev.sketches.core.ui.components.media.fastAnimateScrollToStartWithMonthGroups
-import com.github.yuriybudiyev.sketches.core.ui.components.media.rememberSketchesGroupingByMonthMediaFilesGridSpec
-import com.github.yuriybudiyev.sketches.core.ui.components.media.scrollToItemWithMonthGroups
+import com.github.yuriybudiyev.sketches.core.ui.components.media.fastAnimateScrollToStart
+import com.github.yuriybudiyev.sketches.core.ui.components.media.rememberSketchesGroupingByMonthMediaFilesGridState
+import com.github.yuriybudiyev.sketches.core.ui.components.media.scrollToItem
 import com.github.yuriybudiyev.sketches.core.ui.graphics.solidColorBackground
 import com.github.yuriybudiyev.sketches.core.ui.graphics.verticalGradientBackground
 import com.github.yuriybudiyev.sketches.core.ui.graphics.withLowTransparency
@@ -127,9 +126,8 @@ fun ImagesScreen(
     var allFiles by remember { mutableStateOf<List<MediaFile>>(emptyList()) }
     val selectedFiles = rememberSaveableSnapshotStateSet<Long>()
     var deleteDialogVisible by rememberSaveable { mutableStateOf(false) }
-    val mediaGridState = rememberLazyGridState()
-    val mediaGridSpec = rememberSketchesGroupingByMonthMediaFilesGridSpec()
-    val mediaGridScrollConnection = rememberLastScrollDirectionScrollConnection(mediaGridState)
+    val mediaGridState = rememberSketchesGroupingByMonthMediaFilesGridState()
+    val mediaGridScrollConnection = rememberLastScrollDirectionScrollConnection(mediaGridState.lazyGridState)
     val mediaBatchState = rememberMediaBatchState()
     val deleteRequestLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartIntentSenderForResult(),
@@ -176,7 +174,7 @@ fun ImagesScreen(
                 selectedFiles.removeAll(mediaBatchState.currentBatch)
                 mediaBatchState.reset()
                 if (selectedFiles.isNotEmpty()) {
-                    mediaGridState.scrollToItemWithMonthGroups(
+                    mediaGridState.scrollToItem(
                         files = allFiles,
                         snapToClosestEdge = false,
                     ) { _, file ->
@@ -200,7 +198,7 @@ fun ImagesScreen(
         }
     }
     NavResultHandler<ImageScreenNavResult> { result ->
-        mediaGridState.scrollToItemWithMonthGroups(
+        mediaGridState.scrollToItem(
             files = allFiles,
             snapToClosestEdge = true,
         ) { index, _ ->
@@ -221,12 +219,10 @@ fun ImagesScreen(
     DisposableEffect(rootNavMenuController) {
         rootNavMenuController.setOnClickListener(ImagesNavRoute) {
             coroutineScope.launch {
-                if (allFiles.isNotEmpty()) {
+                val files = allFiles
+                if (files.isNotEmpty()) {
                     mediaGridScrollConnection.reset()
-                    mediaGridState.fastAnimateScrollToStartWithMonthGroups(
-                        spec = mediaGridSpec,
-                        files = allFiles,
-                    )
+                    mediaGridState.fastAnimateScrollToStart(files)
                 }
             }
         }
@@ -236,7 +232,8 @@ fun ImagesScreen(
     }
     val appBarVisible by remember {
         computedStateOf {
-            !mediaGridState.canScrollForward && !mediaGridState.canScrollBackward ||
+            !mediaGridState.lazyGridState.canScrollForward &&
+                !mediaGridState.lazyGridState.canScrollBackward ||
                 mediaGridScrollConnection.neverScrolled ||
                 mediaGridScrollConnection.lastScrolledBackward ||
                 selectedFiles.isNotEmpty()
@@ -279,7 +276,6 @@ fun ImagesScreen(
                         .matchParentSize()
                         .nestedScroll(mediaGridScrollConnection),
                     state = mediaGridState,
-                    spec = mediaGridSpec,
                     overlayTop = true,
                     overlayBottom = true,
                 )
