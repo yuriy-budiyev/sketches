@@ -53,6 +53,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.MutableLongState
 import androidx.compose.runtime.Stable
@@ -122,23 +123,27 @@ sealed interface SketchesMediaGridItemKey: Parcelable {
 sealed interface SketchesMediaGridItemContentType {
 
     val id: Long
+    val isSelectable: Boolean
 
     @Immutable
     data object Date: SketchesMediaGridItemContentType {
 
-        override val id: Long = 0L
+        override val id: Long = 1000L
+        override val isSelectable: Boolean = false
     }
 
     @Immutable
     data object File: SketchesMediaGridItemContentType {
 
-        override val id: Long = 1L
+        override val id: Long = 2000L
+        override val isSelectable: Boolean = true
     }
 
     @Immutable
     data object Bucket: SketchesMediaGridItemContentType {
 
-        override val id: Long = 2L
+        override val id: Long = 3000L
+        override val isSelectable: Boolean = true
     }
 }
 
@@ -239,8 +244,8 @@ private class SketchesMediaGridStateImpl(
             firstVisibleItemScrollOffset,
         )
 
-    fun getItemSize(contentType: SketchesMediaGridItemContentType): IntSize =
-        IntSize(itemSizes.getOrDefault(contentType.id, IntSize.Zero.packedValue))
+    private inline fun getSize(contentType: SketchesMediaGridItemContentType): IntSize =
+        IntSize(sizes.getOrDefault(contentType.id, IntSize.Zero.packedValue))
 
     /**
      * LazyGrid slot sizes may differ by one pixel when using
@@ -250,17 +255,23 @@ private class SketchesMediaGridStateImpl(
      *
      * See [androidx.compose.foundation.lazy.grid.calculateCellsCrossAxisSizeImpl].
      */
-    fun setItemSize(contentType: SketchesMediaGridItemContentType, size: IntSize) {
-        val oldValue = itemSizes.getOrDefault(contentType.id, IntSize.Zero.packedValue)
+    fun setSize(contentType: SketchesMediaGridItemContentType, size: IntSize) {
+        val contentTypeId = contentType.id
         val newValue = size.packedValue
+        val oldValue = sizes.getOrDefault(contentTypeId, IntSize.Zero.packedValue)
         val d1 = unpackInt1(newValue) - unpackInt1(oldValue)
         val d2 = unpackInt2(newValue) - unpackInt2(oldValue)
         if ((d1 != 0 && d1 != -1) || (d2 != 0 && d2 != -1)) {
-            itemSizes.put(contentType.id, newValue)
+            sizes.put(contentTypeId, newValue)
         }
     }
 
-    private val itemSizes: MutableLongLongMap = MutableLongLongMap()
+    fun setItems(items: List<SketchesMediaGridItem>?) {
+        this.items = items
+    }
+
+    private val sizes: MutableLongLongMap = MutableLongLongMap()
+    private var items: List<SketchesMediaGridItem>? = null
 }
 
 @Composable
@@ -275,6 +286,12 @@ fun SketchesMediaGrid(
 ) {
     require(state is SketchesMediaGridStateImpl) {
         "State should be obtained only by call to rememberSketchesMediaGridState"
+    }
+    DisposableEffect(state, items) {
+        state.setItems(items)
+        onDispose {
+            state.setItems(null)
+        }
     }
     val items by rememberUpdatedState(items)
     val selectedItems by rememberUpdatedState(selectedItems)
@@ -299,7 +316,7 @@ fun SketchesMediaGrid(
                         modifier = Modifier
                             .defaultAnimateItem()
                             .onSizeChanged { size ->
-                                state.setItemSize(item.contentType, size)
+                                state.setSize(item.contentType, size)
                             },
                     )
                 }
@@ -321,7 +338,7 @@ fun SketchesMediaGrid(
                         modifier = Modifier
                             .defaultAnimateItem()
                             .onSizeChanged { size ->
-                                state.setItemSize(item.contentType, size)
+                                state.setSize(item.contentType, size)
                             },
                     )
                 }
@@ -345,7 +362,7 @@ fun SketchesMediaGrid(
                         modifier = Modifier
                             .defaultAnimateItem()
                             .onSizeChanged { size ->
-                                state.setItemSize(item.contentType, size)
+                                state.setSize(item.contentType, size)
                             },
                     )
                 }
