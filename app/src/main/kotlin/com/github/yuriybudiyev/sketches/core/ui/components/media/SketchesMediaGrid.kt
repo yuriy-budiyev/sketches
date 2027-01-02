@@ -35,7 +35,6 @@ import kotlinx.parcelize.Parcelize
 import android.os.Parcelable
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
-import androidx.collection.MutableLongLongMap
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.animateScrollBy
@@ -53,7 +52,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.MutableLongState
 import androidx.compose.runtime.Stable
@@ -122,29 +120,14 @@ sealed interface SketchesMediaGridItemKey: Parcelable {
 @Immutable
 sealed interface SketchesMediaGridItemContentType {
 
-    val id: Long
-    val isSelectable: Boolean
+    @Immutable
+    data object Date: SketchesMediaGridItemContentType
 
     @Immutable
-    data object Date: SketchesMediaGridItemContentType {
-
-        override val id: Long = 1000L
-        override val isSelectable: Boolean = false
-    }
+    data object File: SketchesMediaGridItemContentType
 
     @Immutable
-    data object File: SketchesMediaGridItemContentType {
-
-        override val id: Long = 2000L
-        override val isSelectable: Boolean = true
-    }
-
-    @Immutable
-    data object Bucket: SketchesMediaGridItemContentType {
-
-        override val id: Long = 3000L
-        override val isSelectable: Boolean = true
-    }
+    data object Bucket: SketchesMediaGridItemContentType
 }
 
 @Immutable
@@ -167,207 +150,6 @@ sealed interface SketchesMediaGridItemSpan {
         context(scope: LazyGridItemSpanScope)
         override fun get(): GridItemSpan =
             GridItemSpan(1)
-    }
-}
-
-@Immutable
-sealed interface SketchesMediaGridItem {
-
-    val key: SketchesMediaGridItemKey
-
-    val span: SketchesMediaGridItemSpan
-
-    val contentType: SketchesMediaGridItemContentType
-
-    @Immutable
-    data class Date(val date: LocalDate): SketchesMediaGridItem {
-
-        override val key: SketchesMediaGridItemKey =
-            SketchesMediaGridItemKey.Date(date.year, date.monthValue)
-
-        override val span: SketchesMediaGridItemSpan =
-            SketchesMediaGridItemSpan.Line
-
-        override val contentType: SketchesMediaGridItemContentType =
-            SketchesMediaGridItemContentType.Date
-    }
-
-    @Immutable
-    data class File(val file: MediaFile): SketchesMediaGridItem {
-
-        override val key: SketchesMediaGridItemKey =
-            SketchesMediaGridItemKey.File(file.id)
-
-        override val span: SketchesMediaGridItemSpan =
-            SketchesMediaGridItemSpan.Single
-
-        override val contentType: SketchesMediaGridItemContentType =
-            SketchesMediaGridItemContentType.File
-    }
-
-    @Immutable
-    data class Bucket(val bucket: MediaBucket): SketchesMediaGridItem {
-
-        override val key: SketchesMediaGridItemKey =
-            SketchesMediaGridItemKey.Bucket(bucket.id)
-
-        override val span: SketchesMediaGridItemSpan =
-            SketchesMediaGridItemSpan.Single
-
-        override val contentType: SketchesMediaGridItemContentType =
-            SketchesMediaGridItemContentType.Bucket
-    }
-}
-
-@Composable
-fun rememberSketchesMediaGridState(
-    initialFirstVisibleItemIndex: Int = 0,
-    initialFirstVisibleItemScrollOffset: Int = 0,
-): SketchesMediaGridState =
-    remember { //TODO: saveable
-        SketchesMediaGridStateImpl(
-            initialFirstVisibleItemIndex,
-            initialFirstVisibleItemScrollOffset,
-        )
-    }
-
-sealed interface SketchesMediaGridState
-
-private class SketchesMediaGridStateImpl(
-    firstVisibleItemIndex: Int,
-    firstVisibleItemScrollOffset: Int,
-): SketchesMediaGridState {
-
-    val lazyGridState: LazyGridState =
-        LazyGridState(
-            firstVisibleItemIndex,
-            firstVisibleItemScrollOffset,
-        )
-
-    private inline fun getSize(contentType: SketchesMediaGridItemContentType): IntSize =
-        IntSize(sizes.getOrDefault(contentType.id, IntSize.Zero.packedValue))
-
-    /**
-     * LazyGrid slot sizes may differ by one pixel when using
-     * either [androidx.compose.foundation.lazy.grid.GridCells.Fixed]
-     * or [androidx.compose.foundation.lazy.grid.GridCells.Adaptive],
-     * we only need the larger ones to the compute scroll distance along the main axis.
-     *
-     * See [androidx.compose.foundation.lazy.grid.calculateCellsCrossAxisSizeImpl].
-     */
-    fun setSize(contentType: SketchesMediaGridItemContentType, size: IntSize) {
-        val contentTypeId = contentType.id
-        val newValue = size.packedValue
-        val oldValue = sizes.getOrDefault(contentTypeId, IntSize.Zero.packedValue)
-        val d1 = unpackInt1(newValue) - unpackInt1(oldValue)
-        val d2 = unpackInt2(newValue) - unpackInt2(oldValue)
-        if ((d1 != 0 && d1 != -1) || (d2 != 0 && d2 != -1)) {
-            sizes.put(contentTypeId, newValue)
-        }
-    }
-
-    fun setItems(items: List<SketchesMediaGridItem>?) {
-        this.items = items
-    }
-
-    private val sizes: MutableLongLongMap = MutableLongLongMap()
-    private var items: List<SketchesMediaGridItem>? = null
-}
-
-@Composable
-fun SketchesMediaGrid(
-    items: List<SketchesMediaGridItem>,
-    selectedItems: SnapshotStateSet<Long>,
-    onItemClick: (index: Int, item: SketchesMediaGridItem) -> Unit,
-    modifier: Modifier = Modifier,
-    state: SketchesMediaGridState = rememberSketchesMediaGridState(),
-    overlayTop: Boolean = false,
-    overlayBottom: Boolean = false,
-) {
-    require(state is SketchesMediaGridStateImpl) {
-        "State should be obtained only by call to rememberSketchesMediaGridState"
-    }
-    DisposableEffect(state, items) {
-        state.setItems(items)
-        onDispose {
-            state.setItems(null)
-        }
-    }
-    val items by rememberUpdatedState(items)
-    val selectedItems by rememberUpdatedState(selectedItems)
-    val onItemClick by rememberUpdatedState(onItemClick)
-    SketchesLazyGrid(
-        modifier = modifier,
-        state = state.lazyGridState,
-        overlayTop = overlayTop,
-        overlayBottom = overlayBottom,
-    ) {
-        items(
-            count = items.size,
-            key = { index -> items[index].key },
-            span = { index -> items[index].span.get() },
-            contentType = { index -> items[index].contentType },
-        ) { index ->
-            val item = items[index]
-            when (item) {
-                is SketchesMediaGridItem.Date -> {
-                    DateItem(
-                        date = item.date,
-                        modifier = Modifier
-                            .defaultAnimateItem()
-                            .onSizeChanged { size ->
-                                state.setSize(item.contentType, size)
-                            },
-                    )
-                }
-                is SketchesMediaGridItem.File -> {
-                    val file by rememberUpdatedState(item.file)
-                    val fileSelected by remember { computedStateOf { selectedItems.contains(file.id) } }
-                    MediaFileItem(
-                        data = file.data,
-                        mediaType = file.mediaType,
-                        isSelected = fileSelected,
-                        onLongClick = {
-                            startSelection(selectedItems, file.id)
-                        },
-                        onClick = {
-                            processSelection(selectedItems, file.id) {
-                                onItemClick(index, item)
-                            }
-                        },
-                        modifier = Modifier
-                            .defaultAnimateItem()
-                            .onSizeChanged { size ->
-                                state.setSize(item.contentType, size)
-                            },
-                    )
-                }
-                is SketchesMediaGridItem.Bucket -> {
-                    val bucket by rememberUpdatedState(item.bucket)
-                    val bucketSelected by remember { computedStateOf { selectedItems.contains(bucket.id) } }
-                    MediaBucketItem(
-                        name = bucket.name,
-                        size = bucket.size,
-                        coverData = bucket.coverData,
-                        isHidden = bucket.isHidden,
-                        isSelected = bucketSelected,
-                        onLongClick = {
-                            startSelection(selectedItems, bucket.id)
-                        },
-                        onClick = {
-                            processSelection(selectedItems, bucket.id) {
-                                onItemClick(index, item)
-                            }
-                        },
-                        modifier = Modifier
-                            .defaultAnimateItem()
-                            .onSizeChanged { size ->
-                                state.setSize(item.contentType, size)
-                            },
-                    )
-                }
-            }
-        }
     }
 }
 
