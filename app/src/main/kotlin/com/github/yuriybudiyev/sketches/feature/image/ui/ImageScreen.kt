@@ -152,6 +152,7 @@ import com.github.yuriybudiyev.sketches.core.ui.graphics.withHighTransparency
 import com.github.yuriybudiyev.sketches.core.ui.graphics.withLowTransparency
 import com.github.yuriybudiyev.sketches.core.ui.utils.DefaultLazyLayoutCacheWindow
 import com.github.yuriybudiyev.sketches.core.ui.utils.fastAnimateScrollToItemCentered
+import com.github.yuriybudiyev.sketches.core.ui.utils.rememberUpdatedIntState
 import com.github.yuriybudiyev.sketches.core.ui.utils.scrollToItemCentered
 import com.github.yuriybudiyev.sketches.feature.image.navigation.ImageScreenNavResult
 
@@ -835,10 +836,10 @@ private fun MediaPage(
     controlsEndPadding: Dp,
     modifier: Modifier = Modifier,
 ) {
+    val number by rememberUpdatedIntState(number)
     val zoomableState = rememberSketchesZoomableBoxState()
     LaunchedEffect(
         state,
-        number,
         zoomableState,
     ) {
         snapshotFlow { state.currentPage }.collect { currentPage ->
@@ -889,7 +890,7 @@ private fun ImagePage(
     onPageTap: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val number by rememberUpdatedState(number)
+    val number by rememberUpdatedIntState(number)
     var displayedPage by remember { mutableStateOf(state.currentPage == number) }
     LaunchedEffect(state) {
         snapshotFlow { state.currentPage }.collect { currentPage ->
@@ -920,7 +921,7 @@ private fun VideoPage(
     controlsEndPadding: Dp,
     modifier: Modifier = Modifier,
 ) {
-    val number by rememberUpdatedState(number)
+    val number by rememberUpdatedIntState(number)
     val mediaState = rememberSketchesMediaState()
     DisposableEffect(fileData) {
         mediaState.open(fileData)
@@ -982,7 +983,7 @@ private fun MediaBar(
     onItemClick: (index: Int, file: MediaFile) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val currentIndex by rememberUpdatedState(currentIndex)
+    val currentIndex by rememberUpdatedIntState(currentIndex)
     val files by rememberUpdatedState(files)
     val onItemClick by rememberUpdatedState(onItemClick)
     val dimens = LocalDimens.current

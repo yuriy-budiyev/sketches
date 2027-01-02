@@ -104,13 +104,13 @@ private class LastScrollDirectionScrollConnectionImpl: LastScrollDirectionScroll
     }
 
     override val neverScrolled: Boolean
-        get() = lastScrollDirection == ScrollDirection.None
+        by computedStateOf { lastScrollDirection == ScrollDirection.None }
 
     override val lastScrolledForward: Boolean
-        get() = lastScrollDirection == ScrollDirection.Forward
+        by computedStateOf { lastScrollDirection == ScrollDirection.Forward }
 
     override val lastScrolledBackward: Boolean
-        get() = lastScrollDirection == ScrollDirection.Backward
+        by computedStateOf { lastScrollDirection == ScrollDirection.Backward }
 
     override var lastScrollDirection: ScrollDirection by mutableStateOf(ScrollDirection.None)
         private set
